@@ -1,0 +1,148 @@
+{
+    "name": "orbuculum",
+    "displayName": "Orbuculum",
+    "description": "SWO/ITM trace viewer and RTOS profiling for ARM Cortex-M — Frontend for Orbuculum tools",
+    "version": "0.1.0",
+    "publisher": "fnicolas",
+    "license": "MIT",
+    "engines": {
+        "vscode": "^1.80.0"
+    },
+    "categories": [
+        "Debuggers",
+        "Visualization"
+    ],
+    "keywords": [
+        "orbuculum",
+        "swo",
+        "itm",
+        "cortex-m",
+        "rtos",
+        "embedded",
+        "profiling",
+        "ftrace",
+        "orbcat",
+        "orbtop"
+    ],
+    "extensionDependencies": [
+        "marus25.cortex-debug"
+    ],
+    "activationEvents": [
+        "onDebug"
+    ],
+    "main": "./out/extension.js",
+    "contributes": {
+        "viewsContainers": {
+            "panel": [
+                {
+                    "id": "orbuculum-orbcat",
+                    "title": "Orbcat",
+                    "icon": "resources/icons/orbcat.svg"
+                },
+                {
+                    "id": "orbuculum-cpustats",
+                    "title": "CPU Stats",
+                    "icon": "resources/icons/cpustats.svg"
+                },
+                {
+                    "id": "orbuculum-timeline",
+                    "title": "Timeline",
+                    "icon": "resources/icons/timeline.svg"
+                }
+            ]
+        },
+        "views": {
+            "orbuculum-orbcat": [
+                {
+                    "type": "webview",
+                    "id": "orbuculum.orbcatPanel",
+                    "name": "Orbcat"
+                }
+            ],
+            "orbuculum-cpustats": [
+                {
+                    "type": "webview",
+                    "id": "orbuculum.cpuStatsPanel",
+                    "name": "CPU Stats"
+                }
+            ],
+            "orbuculum-timeline": [
+                {
+                    "type": "webview",
+                    "id": "orbuculum.ftracePanel",
+                    "name": "Timeline"
+                }
+            ]
+        },
+        "configuration": {
+            "title": "Orbuculum",
+            "properties": {
+                "orbuculum.orbcat.channels": {
+                    "type": "string",
+                    "default": "0,%c",
+                    "description": "ITM channel format (semicolon-separated). Example: 0,%c;1,%02x"
+                },
+                "orbuculum.orbcat.timestamp": {
+                    "type": "string",
+                    "default": "a",
+                    "description": "Timestamp format for pe-orbcat (-T flag)"
+                },
+                "orbuculum.orbcat.extraArgs": {
+                    "type": "string",
+                    "default": "",
+                    "description": "Extra arguments for pe-orbcat"
+                },
+                "orbuculum.orbtop.rtosType": {
+                    "type": "string",
+                    "enum": ["rtx5", "freertos", "zephyr"],
+                    "default": "rtx5",
+                    "description": "RTOS type for pe-orbtop-rtos"
+                },
+                "orbuculum.orbtop.frequency": {
+                    "type": "number",
+                    "default": 480000000,
+                    "description": "CPU frequency in Hz"
+                },
+                "orbuculum.orbtop.interval": {
+                    "type": "number",
+                    "default": 1000,
+                    "description": "Sampling interval in milliseconds"
+                },
+                "orbuculum.orbtop.includeExceptions": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Include exception/interrupt statistics"
+                },
+                "orbuculum.autoStart": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Automatically start Orbuculum tools when a debug session begins"
+                }
+            }
+        },
+        "commands": [
+            {
+                "command": "orbuculum.startAll",
+                "title": "Start All Tools",
+                "category": "Orbuculum",
+                "icon": "$(debug-start)"
+            },
+            {
+                "command": "orbuculum.stopAll",
+                "title": "Stop All Tools",
+                "category": "Orbuculum",
+                "icon": "$(debug-stop)"
+            }
+        ]
+    },
+    "scripts": {
+        "compile": "tsc -p ./",
+        "watch": "tsc -watch -p ./",
+        "lint": "eslint src --ext ts"
+    },
+    "devDependencies": {
+        "@types/node": "^18.0.0",
+        "@types/vscode": "^1.80.0",
+        "typescript": "^5.3.0"
+    }
+}
