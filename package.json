@@ -5,6 +5,7 @@
     "version": "0.1.0",
     "publisher": "fnicolas",
     "license": "MIT",
+    "icon": "resources/icon.png",
     "engines": {
         "vscode": "^1.80.0"
     },
@@ -28,11 +29,19 @@
         "marus25.cortex-debug"
     ],
     "activationEvents": [
-        "onDebug"
+        "onDebug",
+        "onView:orbuculum.settingsPanel"
     ],
     "main": "./out/extension.js",
     "contributes": {
         "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "orbuculum",
+                    "title": "Orbuculum",
+                    "icon": "resources/icons/orbuculum.svg"
+                }
+            ],
             "panel": [
                 {
                     "id": "orbuculum-orbcat",
@@ -40,18 +49,25 @@
                     "icon": "resources/icons/orbcat.svg"
                 },
                 {
-                    "id": "orbuculum-cpustats",
-                    "title": "CPU Stats",
-                    "icon": "resources/icons/cpustats.svg"
+                    "id": "orbuculum-orbtop-cpu",
+                    "title": "ORBTOP RTOS: CPU",
+                    "icon": "resources/icons/orbtop-cpu.svg"
                 },
                 {
-                    "id": "orbuculum-timeline",
-                    "title": "Timeline",
-                    "icon": "resources/icons/timeline.svg"
+                    "id": "orbuculum-orbtop-ftrace",
+                    "title": "ORBTOP RTOS: Ftrace",
+                    "icon": "resources/icons/orbtop-ftrace.svg"
                 }
             ]
         },
         "views": {
+            "orbuculum": [
+                {
+                    "type": "webview",
+                    "id": "orbuculum.settingsPanel",
+                    "name": "Settings"
+                }
+            ],
             "orbuculum-orbcat": [
                 {
                     "type": "webview",
@@ -59,18 +75,18 @@
                     "name": "Orbcat"
                 }
             ],
-            "orbuculum-cpustats": [
+            "orbuculum-orbtop-cpu": [
                 {
                     "type": "webview",
                     "id": "orbuculum.cpuStatsPanel",
-                    "name": "CPU Stats"
+                    "name": "ORBTOP RTOS: CPU"
                 }
             ],
-            "orbuculum-timeline": [
+            "orbuculum-orbtop-ftrace": [
                 {
                     "type": "webview",
                     "id": "orbuculum.ftracePanel",
-                    "name": "Timeline"
+                    "name": "ORBTOP RTOS: Ftrace"
                 }
             ]
         },
@@ -112,6 +128,21 @@
                     "type": "boolean",
                     "default": false,
                     "description": "Include exception/interrupt statistics"
+                },
+                "orbuculum.orbcatPath": {
+                    "type": "string",
+                    "default": "pe-orbcat",
+                    "description": "Path to pe-orbcat binary"
+                },
+                "orbuculum.orbtopPath": {
+                    "type": "string",
+                    "default": "pe-orbtop-rtos",
+                    "description": "Path to pe-orbtop-rtos binary"
+                },
+                "orbuculum.swoPort": {
+                    "type": "number",
+                    "default": 46000,
+                    "description": "SWO TCP port (must match SWO_TRACE_PORT in your .cfg)"
                 },
                 "orbuculum.autoStart": {
                     "type": "boolean",

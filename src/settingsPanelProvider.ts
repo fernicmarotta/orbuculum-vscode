@@ -1,0 +1,270 @@
+import * as vscode from 'vscode';
+import { DiscoveredPorts } from './configurationProvider';
+
+export class SettingsPanelProvider implements vscode.WebviewViewProvider {
+    public static readonly viewType = 'orbuculum.settingsPanel';
+
+    private _view?: vscode.WebviewView;
+    private _webviewReady = false;
+    private _discoveredPorts: DiscoveredPorts | null = null;
+
+    constructor(private readonly _extensionUri: vscode.Uri) {}
+
+    public setDiscoveredPorts(ports: DiscoveredPorts): void {
+        this._discoveredPorts = ports;
+        this._post({ command: 'portsUpdate', ports: this._portsSummary() });
+    }
+
+    public clearDiscoveredPorts(): void {
+        this._discoveredPorts = null;
+        this._post({ command: 'portsUpdate', ports: null });
+    }
+
+    resolveWebviewView(
+        webviewView: vscode.WebviewView,
+        _context: vscode.WebviewViewResolveContext,
+        _token: vscode.CancellationToken,
+    ): void {
+        this._view = webviewView;
+        webviewView.webview.options = { enableScripts: true };
+        webviewView.webview.html = this._getHtml();
+
+        const handlers: Record<string, (msg: any) => void> = {
+            ready: () => {
+                this._webviewReady = true;
+                this._post({
+                    command: 'init',
+                    settings: this._readAllSettings(),
+                    ports: this._portsSummary(),
+                });
+            },
+            updateSetting: (msg) => {
+                if (!msg.key || msg.value === undefined) return;
+                const cfg = vscode.workspace.getConfiguration('orbuculum');
+                const val = msg.type === 'number' ? Number(msg.value) : msg.type === 'boolean' ? Boolean(msg.value) : msg.value;
+                cfg.update(msg.key, val, vscode.ConfigurationTarget.Workspace);
+            },
+        };
+
+        webviewView.webview.onDidReceiveMessage(msg => handlers[msg.command]?.(msg));
+        webviewView.onDidDispose(() => { this._view = undefined; this._webviewReady = false; });
+    }
+
+    public refresh(): void {
+        if (!this._webviewReady) return;
+        this._post({
+            command: 'settingsUpdate',
+            settings: this._readAllSettings(),
+        });
+    }
+
+    public dispose(): void {}
+
+    private _post(msg: any): void {
+        if (this._webviewReady && this._view) {
+            this._view.webview.postMessage(msg);
+        }
+    }
+
+    private _readAllSettings(): any {
+        const cfg = vscode.workspace.getConfiguration('orbuculum');
+        return {
+            'orbcatPath': cfg.get<string>('orbcatPath', 'pe-orbcat'),
+            'orbtopPath': cfg.get<string>('orbtopPath', 'pe-orbtop-rtos'),
+            'orbcat.channels': cfg.get<string>('orbcat.channels', '0,%c'),
+            'orbcat.timestamp': cfg.get<string>('orbcat.timestamp', 'a'),
+            'orbcat.extraArgs': cfg.get<string>('orbcat.extraArgs', ''),
+            'orbtop.rtosType': cfg.get<string>('orbtop.rtosType', 'rtx5'),
+            'orbtop.frequency': cfg.get<number>('orbtop.frequency', 480000000),
+            'orbtop.interval': cfg.get<number>('orbtop.interval', 1000),
+            'orbtop.includeExceptions': cfg.get<boolean>('orbtop.includeExceptions', false),
+            'swoPort': cfg.get<number>('swoPort', 46000),
+            'autoStart': cfg.get<boolean>('autoStart', true),
+        };
+    }
+
+    private _portsSummary(): any {
+        if (!this._discoveredPorts) return null;
+        const p = this._discoveredPorts;
+        return {
+            swo: p.swo ?? null,
+            udp: p.udp,
+            telnet: p.telnet ?? null,
+            executable: p.executable ?? null,
+        };
+    }
+
+    private _getHtml(): string {
+        return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);
+  color:var(--vscode-foreground);background:var(--vscode-sideBar-background,var(--vscode-editor-background));
+  padding:12px;overflow-y:auto;
+}
+h3{font-size:11px;text-transform:uppercase;letter-spacing:0.05em;opacity:0.7;margin:12px 0 6px 0;font-weight:600}
+h3:first-child{margin-top:0}
+.field{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.field label{min-width:90px;font-size:11px;white-space:nowrap}
+.field input[type=text],.field input[type=number],.field select{
+  flex:1;padding:3px 6px;font-size:11px;
+  background:var(--vscode-input-background);color:var(--vscode-input-foreground);
+  border:1px solid var(--vscode-input-border);border-radius:3px;
+}
+.field input:focus,.field select:focus{border-color:var(--vscode-focusBorder);outline:none}
+.field input[type=checkbox]{width:auto;margin:0}
+#ports-section{
+  margin-top:12px;padding:8px;border-radius:4px;
+  background:var(--vscode-editor-background);
+  border:1px solid var(--vscode-panel-border);
+  font-size:11px;font-family:var(--vscode-editor-fontFamily,monospace);
+}
+.port-row{display:flex;gap:8px;margin-bottom:2px}
+.port-label{min-width:60px;opacity:0.5}
+.port-value{opacity:0.8}
+.port-auto{opacity:0.4;font-style:italic}
+#no-session{opacity:0.4;font-style:italic}
+</style>
+</head>
+<body>
+
+<h3>Connection</h3>
+<div id="ports-section">
+  <div id="no-session">No active debug session</div>
+  <div id="ports-list" style="display:none"></div>
+</div>
+
+<h3>Orbcat (pe-orbcat)</h3>
+<div class="field">
+  <label>Binary</label>
+  <input type="text" id="s-orbcatPath" data-key="orbcatPath">
+</div>
+<div class="field">
+  <label>Channels</label>
+  <input type="text" id="s-orbcat.channels" data-key="orbcat.channels">
+</div>
+<div class="field">
+  <label>Timestamp</label>
+  <input type="text" id="s-orbcat.timestamp" data-key="orbcat.timestamp">
+</div>
+<div class="field">
+  <label>Extra args</label>
+  <input type="text" id="s-orbcat.extraArgs" data-key="orbcat.extraArgs">
+</div>
+
+<h3>Orbtop (pe-orbtop-rtos)</h3>
+<div class="field">
+  <label>Binary</label>
+  <input type="text" id="s-orbtopPath" data-key="orbtopPath">
+</div>
+<div class="field">
+  <label>RTOS</label>
+  <select id="s-orbtop.rtosType" data-key="orbtop.rtosType">
+    <option value="rtx5">RTX5</option>
+    <option value="freertos">FreeRTOS</option>
+    <option value="zephyr">Zephyr</option>
+  </select>
+</div>
+<div class="field">
+  <label>CPU Freq (Hz)</label>
+  <input type="number" id="s-orbtop.frequency" data-key="orbtop.frequency" data-type="number">
+</div>
+<div class="field">
+  <label>Interval (ms)</label>
+  <input type="number" id="s-orbtop.interval" data-key="orbtop.interval" data-type="number">
+</div>
+<div class="field">
+  <label>Exceptions</label>
+  <input type="checkbox" id="s-orbtop.includeExceptions" data-key="orbtop.includeExceptions" data-type="boolean">
+</div>
+
+<h3>General</h3>
+<div class="field">
+  <label>SWO Port</label>
+  <input type="number" id="s-swoPort" data-key="swoPort" data-type="number" placeholder="46000">
+</div>
+<div class="field">
+  <label>Auto-start</label>
+  <input type="checkbox" id="s-autoStart" data-key="autoStart" data-type="boolean">
+</div>
+
+<script>
+(function(){
+  var vscodeApi = acquireVsCodeApi();
+  var noSession = document.getElementById('no-session');
+  var portsList = document.getElementById('ports-list');
+
+  var fields = document.querySelectorAll('[data-key]');
+  for (var i = 0; i < fields.length; i++) {
+    (function(el) {
+      var ev = (el.type === 'checkbox') ? 'change' : 'change';
+      el.addEventListener(ev, function() {
+        var val = (el.type === 'checkbox') ? el.checked : el.value;
+        var t = el.getAttribute('data-type') || 'string';
+        vscodeApi.postMessage({command:'updateSetting', key:el.getAttribute('data-key'), value:val, type:t});
+      });
+    })(fields[i]);
+  }
+
+  function applySettings(s) {
+    if (!s) return;
+    for (var key in s) {
+      var el = document.querySelector('[data-key="' + key + '"]');
+      if (!el) continue;
+      if (el.type === 'checkbox') el.checked = !!s[key];
+      else el.value = s[key] !== null && s[key] !== undefined ? String(s[key]) : '';
+    }
+  }
+
+  function renderPorts(p) {
+    if (!p) {
+      noSession.style.display = 'block';
+      portsList.style.display = 'none';
+      return;
+    }
+    noSession.style.display = 'none';
+    portsList.style.display = 'block';
+    var rows = [];
+    rows.push(portRow('SWO', p.swo, true));
+    rows.push(portRow('Telnet', p.telnet, true));
+    rows.push(portRow('UDP', p.udp, true));
+    if (p.executable) rows.push(portRow('ELF', p.executable.split('/').pop(), false));
+    portsList.innerHTML = rows.join('');
+  }
+
+  function portRow(label, value, isAuto) {
+    if (value === null || value === undefined) {
+      return '<div class="port-row"><span class="port-label">' + label + '</span><span class="port-auto">pending</span></div>';
+    }
+    var cls = isAuto ? 'port-value port-auto' : 'port-value';
+    return '<div class="port-row"><span class="port-label">' + label + '</span><span class="' + cls + '">' + value + '</span></div>';
+  }
+
+  var messageHandlers = {
+    init: function(msg) {
+      applySettings(msg.settings);
+      renderPorts(msg.ports);
+    },
+    settingsUpdate: function(msg) {
+      applySettings(msg.settings);
+    },
+    portsUpdate: function(msg) {
+      renderPorts(msg.ports);
+    }
+  };
+
+  window.addEventListener('message', function(e) {
+    var h = messageHandlers[e.data.command];
+    if (h) h(e.data);
+  });
+
+  vscodeApi.postMessage({command:'ready'});
+})();
+</script>
+</body>
+</html>`;
+    }
+}
