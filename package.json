@@ -4,7 +4,11 @@
     "description": "SWO/ITM trace viewer and RTOS profiling for ARM Cortex-M — Frontend for Orbuculum tools",
     "version": "0.1.0",
     "publisher": "fnicolas",
-    "license": "MIT",
+    "license": "BSD-3-Clause",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/fernicmarotta/orbuculum-vscode.git"
+    },
     "icon": "resources/icon.png",
     "engines": {
         "vscode": "^1.80.0"
