@@ -1,4 +1,6 @@
 import * as vscode from 'vscode';
+import * as fs from 'fs';
+import * as path from 'path';
 import { DiscoveredPorts } from './configurationProvider';
 
 export class SettingsPanelProvider implements vscode.WebviewViewProvider {
@@ -40,12 +42,19 @@ export class SettingsPanelProvider implements vscode.WebviewViewProvider {
                     ports: this._portsSummary(),
                     sessionActive: this._discoveredPorts !== null,
                 });
+                this._validateToolsPath();
             },
             updateSetting: (msg) => {
                 if (!msg.key || msg.value === undefined) return;
                 const cfg = vscode.workspace.getConfiguration('orbuculum');
                 const val = msg.type === 'number' ? Number(msg.value) : msg.type === 'boolean' ? Boolean(msg.value) : msg.value;
                 cfg.update(msg.key, val, vscode.ConfigurationTarget.Workspace);
+                if (['toolsPath', 'orbcatPath', 'orbtopPath', 'orbtopPcPath'].includes(msg.key)) {
+                    setTimeout(() => this._validateToolsPath(), 100);
+                }
+            },
+            validateToolsPath: () => {
+                this._validateToolsPath();
             },
         };
 
@@ -103,6 +112,43 @@ export class SettingsPanelProvider implements vscode.WebviewViewProvider {
         };
     }
 
+    private _validateToolsPath(): void {
+        const cfg = vscode.workspace.getConfiguration('orbuculum');
+        const toolsPath = cfg.get<string>('toolsPath', '');
+
+        if (!toolsPath) {
+            this._post({ command: 'toolsPathValidation', status: 'empty' });
+            return;
+        }
+
+        if (!fs.existsSync(toolsPath) || !fs.statSync(toolsPath).isDirectory()) {
+            this._post({ command: 'toolsPathValidation', status: 'error', message: 'Directory not found' });
+            return;
+        }
+
+        const bins = [
+            cfg.get<string>('orbcatPath', 'orbcat')!,
+            cfg.get<string>('orbtopPath', 'orbtop-rtos')!,
+            cfg.get<string>('orbtopPcPath', 'orbtop')!,
+        ];
+
+        const found: string[] = [];
+        const missing: string[] = [];
+        for (const bin of bins) {
+            if (fs.existsSync(path.join(toolsPath, bin))) {
+                found.push(bin);
+            } else {
+                missing.push(bin);
+            }
+        }
+
+        if (missing.length === 0) {
+            this._post({ command: 'toolsPathValidation', status: 'valid', found });
+        } else {
+            this._post({ command: 'toolsPathValidation', status: 'warning', found, missing });
+        }
+    }
+
     private _getHtml(): string {
         return `<!DOCTYPE html>
 <html lang="en">
@@ -140,6 +186,10 @@ hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0
 .port-auto{opacity:0.4;font-style:italic}
 #no-session{opacity:0.4;font-style:italic}
 #swo-manual-input{display:none}
+#s-toolsPath.tp-valid{border-color:var(--vscode-testing-iconPassed,#4caf50)}
+#s-toolsPath.tp-warning{border-color:var(--vscode-editorWarning-foreground,#ff9800)}
+#s-toolsPath.tp-error{border-color:var(--vscode-errorForeground,#f44336)}
+#tools-path-status{font-size:10px;margin:2px 0 4px 96px;min-height:13px}
 </style>
 </head>
 <body>
@@ -159,6 +209,7 @@ hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0
   <label>Tools path</label>
   <input type="text" id="s-toolsPath" data-key="toolsPath" placeholder="Leave empty to use PATH">
 </div>
+<div id="tools-path-status"></div>
 
 <hr>
 
@@ -359,6 +410,27 @@ hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0
     },
     sessionState: function(msg) {
       setFieldsLocked(!!msg.active);
+    },
+    toolsPathValidation: function(msg) {
+      var input = document.getElementById('s-toolsPath');
+      var status = document.getElementById('tools-path-status');
+      input.className = '';
+      if (msg.status === 'empty') {
+        status.textContent = '';
+        status.style.color = '';
+      } else if (msg.status === 'error') {
+        input.className = 'tp-error';
+        status.textContent = msg.message;
+        status.style.color = 'var(--vscode-errorForeground, #f44336)';
+      } else if (msg.status === 'valid') {
+        input.className = 'tp-valid';
+        status.textContent = msg.found.join(', ');
+        status.style.color = 'var(--vscode-testing-iconPassed, #4caf50)';
+      } else if (msg.status === 'warning') {
+        input.className = 'tp-warning';
+        status.textContent = 'Missing: ' + msg.missing.join(', ');
+        status.style.color = 'var(--vscode-editorWarning-foreground, #ff9800)';
+      }
     }
   };
 
