@@ -178,12 +178,14 @@ export class OrbcatService implements vscode.Disposable {
     }
 
     private _onLine(rawLine: string): void {
-        const plainLine = rawLine.replace(/\x1B\[[0-9;]*[A-Za-z]/g, '');
+        const plainLine = rawLine
+            .replace(/\x1B\[[0-9;]*[A-Za-z]/g, '')
+            .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g, '');
         this._outputChannel.appendLine(plainLine);
 
         for (const cb of this._lineCallbacks) {
             try {
-                cb(rawLine);
+                cb(plainLine);
             } catch (err) {
                 console.error('OrbcatService: error in line callback', err);
             }
