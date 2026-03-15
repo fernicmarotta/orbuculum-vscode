@@ -153,7 +153,7 @@ hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0
 
 <hr>
 
-<h3>Orbcat (orbcat)</h3>
+<h3>Orbcat</h3>
 <div class="field">
   <label>Auto-start</label>
   <input type="checkbox" id="s-autoStart.orbcat" data-key="autoStart.orbcat" data-type="boolean">
@@ -177,7 +177,7 @@ hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0
 
 <hr>
 
-<h3>ORBTOP RTOS (orbtop-rtos)</h3>
+<h3>ORBTOP RTOS</h3>
 <div class="field">
   <label>Auto-start CPU</label>
   <input type="checkbox" id="s-autoStart.cpuStats" data-key="autoStart.cpuStats" data-type="boolean">
@@ -213,14 +213,19 @@ hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0
 
 <hr>
 
-<h3>PC Sampling (orbtop)</h3>
+<h3>ORBTOP</h3>
 <div class="field">
   <label>Auto-start</label>
   <input type="checkbox" id="s-autoStart.pcSampling" data-key="autoStart.pcSampling" data-type="boolean">
 </div>
 <div class="field">
-  <label>Rate divider</label>
-  <input type="number" id="s-pcSampling.rate" data-key="pcSampling.rate" data-type="number" placeholder="1">
+  <label>Frequency</label>
+  <select id="s-pcSampling.rate" data-key="pcSampling.rate" data-type="number">
+    <option value="0">Off</option>
+    <option value="1">1.5 Hz</option>
+    <option value="6">6 Hz</option>
+    <option value="24">24 Hz</option>
+  </select>
 </div>
 <div class="field">
   <label>Binary</label>
