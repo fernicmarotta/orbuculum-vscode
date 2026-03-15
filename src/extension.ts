@@ -12,16 +12,20 @@ import { UdpListener } from './udpListener';
 import { CpuStatsPanelProvider } from './cpuStatsPanelProvider';
 import { FtracePanelProvider } from './ftracePanelProvider';
 import { SettingsPanelProvider } from './settingsPanelProvider';
+import { OrbtopPcService } from './orbtopPcService';
+import { PcSamplingPanelProvider } from './pcSamplingPanelProvider';
 
 export function activate(context: vscode.ExtensionContext): void {
     const orbcatService = new OrbcatService();
     const orbtopService = new OrbtopService();
     const ftraceService = new FtraceService();
+    const orbtopPcService = new OrbtopPcService();
     const udpListener = new UdpListener();
 
     const orbcatPanel = new OrbcatPanelProvider(context.extensionUri, orbcatService);
     const cpuStatsPanel = new CpuStatsPanelProvider(context.extensionUri, orbtopService, udpListener);
     const ftracePanel = new FtracePanelProvider(context.extensionUri, ftraceService);
+    const pcSamplingPanel = new PcSamplingPanelProvider(context.extensionUri, orbtopPcService);
     const settingsPanel = new SettingsPanelProvider(context.extensionUri);
 
     const outputChannel = vscode.window.createOutputChannel('Orbuculum');
@@ -34,25 +38,39 @@ export function activate(context: vscode.ExtensionContext): void {
             return;
         }
 
-        outputChannel.appendLine(`[Orbuculum] Starting pe-orbcat → localhost:${ports.swo}`);
-        orbcatService.start(ports.swo);
+        const cfg = vscode.workspace.getConfiguration('orbuculum');
+
+        if (cfg.get<boolean>('autoStart.orbcat', true)) {
+            outputChannel.appendLine(`[Orbuculum] Starting pe-orbcat → localhost:${ports.swo}`);
+            orbcatService.start(ports.swo);
+        }
 
         if (ports.telnet && ports.executable) {
-            outputChannel.appendLine(`[Orbuculum] Starting pe-orbtop-rtos → SWO=${ports.swo} telnet=${ports.telnet} UDP=${ports.udp} ELF=${ports.executable}`);
-            udpListener.start(ports.udp);
-            orbtopService.start({
-                swoPort: ports.swo,
-                telnetPort: ports.telnet,
-                elfPath: ports.executable,
-                udpPort: ports.udp,
-            });
-            ftraceService.start({
-                swoPort: ports.swo,
-                telnetPort: ports.telnet,
-                elfPath: ports.executable,
-            });
+            if (cfg.get<boolean>('autoStart.cpuStats', true)) {
+                outputChannel.appendLine(`[Orbuculum] Starting pe-orbtop-rtos (CPU) → SWO=${ports.swo} telnet=${ports.telnet} UDP=${ports.udp} ELF=${ports.executable}`);
+                udpListener.start(ports.udp);
+                orbtopService.start({
+                    swoPort: ports.swo,
+                    telnetPort: ports.telnet,
+                    elfPath: ports.executable,
+                    udpPort: ports.udp,
+                });
+            }
+            if (cfg.get<boolean>('autoStart.ftrace', true)) {
+                outputChannel.appendLine(`[Orbuculum] Starting pe-orbtop-rtos (Ftrace) → SWO=${ports.swo} telnet=${ports.telnet} ELF=${ports.executable}`);
+                ftraceService.start({
+                    swoPort: ports.swo,
+                    telnetPort: ports.telnet,
+                    elfPath: ports.executable,
+                });
+            }
         } else {
             outputChannel.appendLine(`[Orbuculum] Missing telnet=${ports.telnet ?? 'N/A'} or ELF=${ports.executable ?? 'N/A'} — pe-orbtop-rtos will not start`);
+        }
+
+        if (cfg.get<boolean>('autoStart.pcSampling', false) && ports.executable) {
+            outputChannel.appendLine(`[Orbuculum] Starting pe-orbtop (PC sampling) → SWO=${ports.swo} ELF=${ports.executable}`);
+            orbtopPcService.start({ swoPort: ports.swo, elfPath: ports.executable });
         }
     }
 
@@ -61,10 +79,12 @@ export function activate(context: vscode.ExtensionContext): void {
         orbcatService.stop();
         orbtopService.stop();
         ftraceService.stop();
+        orbtopPcService.stop();
         udpListener.stop();
         orbcatPanel.refresh();
         cpuStatsPanel.clearSession();
         ftracePanel.clearSession();
+        pcSamplingPanel.clearSession();
         settingsPanel.clearDiscoveredPorts();
         lastPorts = null;
     }
@@ -75,6 +95,10 @@ export function activate(context: vscode.ExtensionContext): void {
 
         if (ports.swo) {
             orbcatPanel.setSwoPort(ports.swo);
+
+            if (ports.executable) {
+                pcSamplingPanel.setStartOptions({ swoPort: ports.swo, elfPath: ports.executable });
+            }
 
             if (ports.telnet && ports.executable) {
                 cpuStatsPanel.setStartOptions({
@@ -91,9 +115,7 @@ export function activate(context: vscode.ExtensionContext): void {
             }
         }
 
-        if (vscode.workspace.getConfiguration('orbuculum').get<boolean>('autoStart', true)) {
-            startAll(ports);
-        }
+        startAll(ports);
     };
 
     const configProvider = new OrbculumConfigurationProvider(outputChannel);
@@ -105,6 +127,7 @@ export function activate(context: vscode.ExtensionContext): void {
         vscode.window.registerWebviewViewProvider(OrbcatPanelProvider.viewType, orbcatPanel),
         vscode.window.registerWebviewViewProvider(CpuStatsPanelProvider.viewType, cpuStatsPanel),
         vscode.window.registerWebviewViewProvider(FtracePanelProvider.viewType, ftracePanel),
+        vscode.window.registerWebviewViewProvider(PcSamplingPanelProvider.viewType, pcSamplingPanel),
         vscode.window.registerWebviewViewProvider(SettingsPanelProvider.viewType, settingsPanel),
         vscode.commands.registerCommand('orbuculum.startAll', () => {
             if (lastPorts) startAll(lastPorts);
@@ -113,7 +136,6 @@ export function activate(context: vscode.ExtensionContext): void {
         vscode.debug.onDidTerminateDebugSession(() => stopAll()),
         vscode.workspace.onDidChangeConfiguration((e) => {
             if (!e.affectsConfiguration('orbuculum')) return;
-            settingsPanel.refresh();
 
             if (!lastPorts) return;
 
@@ -153,7 +175,9 @@ export function activate(context: vscode.ExtensionContext): void {
         udpListener,
         orbcatPanel,
         cpuStatsPanel,
+        orbtopPcService,
         ftracePanel,
+        pcSamplingPanel,
         settingsPanel,
     );
 }

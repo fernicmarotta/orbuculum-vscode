@@ -72,6 +72,10 @@ export class SettingsPanelProvider implements vscode.WebviewViewProvider {
     private _readAllSettings(): any {
         const cfg = vscode.workspace.getConfiguration('orbuculum');
         return {
+            'autoStart.orbcat': cfg.get<boolean>('autoStart.orbcat', true),
+            'autoStart.cpuStats': cfg.get<boolean>('autoStart.cpuStats', true),
+            'autoStart.ftrace': cfg.get<boolean>('autoStart.ftrace', true),
+            'autoStart.pcSampling': cfg.get<boolean>('autoStart.pcSampling', false),
             'orbcatPath': cfg.get<string>('orbcatPath', 'pe-orbcat'),
             'orbtopPath': cfg.get<string>('orbtopPath', 'pe-orbtop-rtos'),
             'orbcat.channels': cfg.get<string>('orbcat.channels', '0,%c'),
@@ -81,8 +85,9 @@ export class SettingsPanelProvider implements vscode.WebviewViewProvider {
             'orbtop.frequency': cfg.get<number>('orbtop.frequency', 480000000),
             'orbtop.interval': cfg.get<number>('orbtop.interval', 1000),
             'orbtop.includeExceptions': cfg.get<boolean>('orbtop.includeExceptions', false),
+            'pcSampling.rate': cfg.get<number>('pcSampling.rate', 1),
+            'orbtopPcPath': cfg.get<string>('orbtopPcPath', 'pe-orbtop'),
             'swoPort': cfg.get<number>('swoPort', 0),
-            'autoStart': cfg.get<boolean>('autoStart', true),
         };
     }
 
@@ -110,6 +115,7 @@ body{
 }
 h3{font-size:11px;text-transform:uppercase;letter-spacing:0.05em;opacity:0.7;margin:12px 0 6px 0;font-weight:600}
 h3:first-child{margin-top:0}
+hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0.25));margin:10px 0}
 .field{display:flex;align-items:center;gap:6px;margin-bottom:5px}
 .field label{min-width:90px;font-size:11px;white-space:nowrap}
 .field input[type=text],.field input[type=number],.field select{
@@ -132,6 +138,7 @@ h3:first-child{margin-top:0}
 .port-value{opacity:0.8}
 .port-auto{opacity:0.4;font-style:italic}
 #no-session{opacity:0.4;font-style:italic}
+#swo-manual-input{display:none}
 </style>
 </head>
 <body>
@@ -144,7 +151,13 @@ h3:first-child{margin-top:0}
 
 <div id="session-lock">Settings locked during active debug session</div>
 
+<hr>
+
 <h3>Orbcat (pe-orbcat)</h3>
+<div class="field">
+  <label>Auto-start</label>
+  <input type="checkbox" id="s-autoStart.orbcat" data-key="autoStart.orbcat" data-type="boolean">
+</div>
 <div class="field">
   <label>Binary</label>
   <input type="text" id="s-orbcatPath" data-key="orbcatPath">
@@ -162,7 +175,17 @@ h3:first-child{margin-top:0}
   <input type="text" id="s-orbcat.extraArgs" data-key="orbcat.extraArgs">
 </div>
 
-<h3>Orbtop (pe-orbtop-rtos)</h3>
+<hr>
+
+<h3>ORBTOP RTOS (pe-orbtop-rtos)</h3>
+<div class="field">
+  <label>Auto-start CPU</label>
+  <input type="checkbox" id="s-autoStart.cpuStats" data-key="autoStart.cpuStats" data-type="boolean">
+</div>
+<div class="field">
+  <label>Auto-start Ftrace</label>
+  <input type="checkbox" id="s-autoStart.ftrace" data-key="autoStart.ftrace" data-type="boolean">
+</div>
 <div class="field">
   <label>Binary</label>
   <input type="text" id="s-orbtopPath" data-key="orbtopPath">
@@ -188,14 +211,32 @@ h3:first-child{margin-top:0}
   <input type="checkbox" id="s-orbtop.includeExceptions" data-key="orbtop.includeExceptions" data-type="boolean">
 </div>
 
+<hr>
+
+<h3>PC Sampling (pe-orbtop)</h3>
+<div class="field">
+  <label>Auto-start</label>
+  <input type="checkbox" id="s-autoStart.pcSampling" data-key="autoStart.pcSampling" data-type="boolean">
+</div>
+<div class="field">
+  <label>Rate divider</label>
+  <input type="number" id="s-pcSampling.rate" data-key="pcSampling.rate" data-type="number" placeholder="1">
+</div>
+<div class="field">
+  <label>Binary</label>
+  <input type="text" id="s-orbtopPcPath" data-key="orbtopPcPath">
+</div>
+
+<hr>
+
 <h3>General</h3>
 <div class="field">
   <label>SWO Port</label>
-  <input type="number" id="s-swoPort" data-key="swoPort" data-type="number" placeholder="0 = auto">
-</div>
-<div class="field">
-  <label>Auto-start</label>
-  <input type="checkbox" id="s-autoStart" data-key="autoStart" data-type="boolean">
+  <select id="swo-mode">
+    <option value="auto">Auto</option>
+    <option value="manual">Manual</option>
+  </select>
+  <input type="number" id="swo-manual-input" min="1" max="65535" placeholder="port">
 </div>
 
 <script>
@@ -204,12 +245,13 @@ h3:first-child{margin-top:0}
   var noSession = document.getElementById('no-session');
   var portsList = document.getElementById('ports-list');
   var sessionLock = document.getElementById('session-lock');
+  var swoMode = document.getElementById('swo-mode');
+  var swoManual = document.getElementById('swo-manual-input');
 
   var fields = document.querySelectorAll('[data-key]');
   for (var i = 0; i < fields.length; i++) {
     (function(el) {
-      var ev = (el.type === 'checkbox') ? 'change' : 'change';
-      el.addEventListener(ev, function() {
+      el.addEventListener('change', function() {
         var val = (el.type === 'checkbox') ? el.checked : el.value;
         var t = el.getAttribute('data-type') || 'string';
         vscodeApi.postMessage({command:'updateSetting', key:el.getAttribute('data-key'), value:val, type:t});
@@ -217,9 +259,38 @@ h3:first-child{margin-top:0}
     })(fields[i]);
   }
 
+  swoMode.addEventListener('change', function() {
+    if (swoMode.value === 'auto') {
+      swoManual.style.display = 'none';
+      vscodeApi.postMessage({command:'updateSetting', key:'swoPort', value:0, type:'number'});
+    } else {
+      swoManual.style.display = '';
+      var v = parseInt(swoManual.value, 10);
+      if (v > 0) vscodeApi.postMessage({command:'updateSetting', key:'swoPort', value:v, type:'number'});
+    }
+  });
+
+  swoManual.addEventListener('change', function() {
+    var v = parseInt(swoManual.value, 10);
+    if (v > 0) vscodeApi.postMessage({command:'updateSetting', key:'swoPort', value:v, type:'number'});
+  });
+
+  function applySwoPort(val) {
+    if (val > 0) {
+      swoMode.value = 'manual';
+      swoManual.value = String(val);
+      swoManual.style.display = '';
+    } else {
+      swoMode.value = 'auto';
+      swoManual.value = '';
+      swoManual.style.display = 'none';
+    }
+  }
+
   function applySettings(s) {
     if (!s) return;
     for (var key in s) {
+      if (key === 'swoPort') { applySwoPort(s[key]); continue; }
       var el = document.querySelector('[data-key="' + key + '"]');
       if (!el) continue;
       if (el.type === 'checkbox') el.checked = !!s[key];
@@ -231,6 +302,8 @@ h3:first-child{margin-top:0}
     for (var i = 0; i < fields.length; i++) {
       fields[i].disabled = locked;
     }
+    swoMode.disabled = locked;
+    swoManual.disabled = locked;
     sessionLock.style.display = locked ? 'block' : 'none';
   }
 

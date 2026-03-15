@@ -57,6 +57,11 @@
                     "id": "orbuculum-orbtop-ftrace",
                     "title": "ORBTOP RTOS: Ftrace",
                     "icon": "resources/icons/orbtop-ftrace.svg"
+                },
+                {
+                    "id": "orbuculum-orbtop-pc",
+                    "title": "ORBTOP: PC Sampling",
+                    "icon": "resources/icons/orbtop-pc.svg"
                 }
             ]
         },
@@ -87,6 +92,13 @@
                     "type": "webview",
                     "id": "orbuculum.ftracePanel",
                     "name": "ORBTOP RTOS: Ftrace"
+                }
+            ],
+            "orbuculum-orbtop-pc": [
+                {
+                    "type": "webview",
+                    "id": "orbuculum.pcSamplingPanel",
+                    "name": "ORBTOP: PC Sampling"
                 }
             ]
         },
@@ -129,6 +141,31 @@
                     "default": false,
                     "description": "Include exception/interrupt statistics"
                 },
+                "orbuculum.autoStart.orbcat": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Auto-start pe-orbcat when a debug session begins"
+                },
+                "orbuculum.autoStart.cpuStats": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Auto-start ORBTOP RTOS: CPU when a debug session begins"
+                },
+                "orbuculum.autoStart.ftrace": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Auto-start ORBTOP RTOS: Ftrace when a debug session begins"
+                },
+                "orbuculum.autoStart.pcSampling": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Auto-start PC Sampling and inject 'monitor pc_sampling_config' on launch"
+                },
+                "orbuculum.pcSampling.rate": {
+                    "type": "number",
+                    "default": 1,
+                    "description": "PC sampling rate divider passed to 'monitor pc_sampling_config'"
+                },
                 "orbuculum.orbcatPath": {
                     "type": "string",
                     "default": "pe-orbcat",
@@ -139,15 +176,15 @@
                     "default": "pe-orbtop-rtos",
                     "description": "Path to pe-orbtop-rtos binary"
                 },
+                "orbuculum.orbtopPcPath": {
+                    "type": "string",
+                    "default": "pe-orbtop",
+                    "description": "Path to pe-orbtop binary (for PC sampling)"
+                },
                 "orbuculum.swoPort": {
                     "type": "number",
                     "default": 0,
                     "description": "Override SWO TCP port (0 = auto-allocate and write preconfig)"
-                },
-                "orbuculum.autoStart": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "Automatically start Orbuculum tools when a debug session begins"
                 }
             }
         },

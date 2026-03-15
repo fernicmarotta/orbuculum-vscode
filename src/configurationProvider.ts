@@ -54,6 +54,16 @@ export class OrbculumConfigurationProvider implements vscode.DebugConfigurationP
             }
         }
 
+        const cfg = vscode.workspace.getConfiguration('orbuculum');
+        if (cfg.get<boolean>('autoStart.pcSampling', false)) {
+            const rate = cfg.get<number>('pcSampling.rate', 1);
+            if (!config.postLaunchCommands) {
+                config.postLaunchCommands = [];
+            }
+            config.postLaunchCommands.push(`monitor pc_sampling_config ${rate}`);
+            this._log(`Injected postLaunchCommand: monitor pc_sampling_config ${rate}`);
+        }
+
         config._orbuculum = { swoPort };
         return config;
     }
