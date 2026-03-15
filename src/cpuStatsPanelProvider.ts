@@ -141,6 +141,9 @@ td{padding:2px 6px;border-bottom:1px solid var(--vscode-panel-border,rgba(128,12
 tr:hover td{background:var(--vscode-list-hoverBackground)}
 .mono{font-family:var(--vscode-editor-fontFamily,'Consolas','Courier New',monospace);font-size:11px}
 .num{text-align:right;font-variant-numeric:tabular-nums}
+.pct-cell{display:block;position:relative;padding:1px 4px;border-radius:2px;text-align:right;overflow:hidden}
+.pct-cell .pct-fill{position:absolute;left:0;top:0;bottom:0;background:var(--vscode-progressBar-background,#0078d4);opacity:0.25;border-radius:2px}
+.pct-cell .pct-text{position:relative}
 #error-bar{display:none;padding:4px 8px;background:#f14c4c22;color:#f14c4c;font-size:11px;border-bottom:1px solid #f14c4c44}
 #exceptions-section{display:none;margin-top:12px}
 #exceptions-section h3{font-size:12px;font-weight:600;margin-bottom:4px}
@@ -292,13 +295,15 @@ select{
     for (var i = 0; i < sorted.length; i++) {
       var t = sorted[i];
       var tr = document.createElement('tr');
+      var cpuPct = parseFloat(t.cpu) || 0;
+      var maxPct = parseFloat(t.max) || 0;
       tr.innerHTML = '<td class="mono">' + (t.tcb || 'N/A') + '</td>'
         + '<td>' + (t.name || 'UNNAMED') + '</td>'
         + '<td>' + (t.func || 'N/A') + '</td>'
         + '<td class="num">' + (t.prio || 0) + '</td>'
         + '<td class="num">' + (t.time_ms || 0) + '</td>'
-        + '<td class="num">' + (t.cpu || 0) + '</td>'
-        + '<td class="num">' + (t.max || 0) + '</td>'
+        + '<td><span class="pct-cell"><span class="pct-fill" style="width:' + cpuPct + '%"></span><span class="pct-text">' + (t.cpu || 0) + '</span></span></td>'
+        + '<td><span class="pct-cell"><span class="pct-fill" style="width:' + maxPct + '%"></span><span class="pct-text">' + (t.max || 0) + '</span></span></td>'
         + '<td class="num">' + (t.switches || 0) + '</td>';
       threadsBody.appendChild(tr);
     }
