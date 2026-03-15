@@ -16,7 +16,7 @@ Frontend for [Orbuculum](https://github.com/orbcode/orbuculum) tools, integrated
 
 All panels have a play/stop toggle button to start and stop their respective tool
 independently. Data panels show live connection info (SWO, Telnet, UDP ports) in the
-toolbar.
+toolbar. If a tool binary is not found, the panel shows a warning banner.
 
 ## Requirements
 
@@ -31,21 +31,38 @@ it to `.vscode/orbuculum_preconfig.cfg` before each debug session. This file is
 prepended to cortex-debug's `configFiles` so the variable is available when your
 board `.cfg` is sourced.
 
-**Your board `.cfg` must reference `$SWO_TRACE_PORT`** for automatic port allocation
-to work:
+### Complete board `.cfg` example
+
+Below is a complete set of OpenOCD procs you can add to your board `.cfg` to get
+all Orbuculum features working. Adapt `$_CPU_FREQ` and `$_SWO_PIN_FREQ` to your
+target.
 
 ```tcl
-# Default fallback if IDE doesn't set the variable
+# --- Orbuculum SWO/ITM configuration ---
+
+# Fallback if the IDE doesn't inject the variable
 if {![info exists SWO_TRACE_PORT]} { set SWO_TRACE_PORT 46000 }
 
-# Configure TPIU/SWO with the dynamic port
-$_CHIPNAME.swo configure -protocol uart \
-    -traceclk $_CPU_FREQ \
-    -pin-freq $_SWO_PIN_FREQ \
-    -formatter on \
-    -output :$SWO_TRACE_PORT
+proc orbuculum_configure_swo {} {
+    global SWO_TRACE_PORT
 
-$_CHIPNAME.swo enable
+    # TPIU/SWO output on the dynamic port
+    $_CHIPNAME.swo configure -protocol uart \
+        -traceclk $_CPU_FREQ \
+        -pin-freq $_SWO_PIN_FREQ \
+        -formatter on \
+        -output :$SWO_TRACE_PORT
+
+    $_CHIPNAME.swo enable
+
+    # Enable ITM channels used by the firmware
+    itm port 0 on
+    itm port 31 on
+}
+
+$_CHIPNAME.cpu configure -event reset-init {
+    orbuculum_configure_swo
+}
 ```
 
 If your `.cfg` does not use `$SWO_TRACE_PORT`, you can set a fixed port via
@@ -57,24 +74,123 @@ If your `.cfg` does not use `$SWO_TRACE_PORT`, you can set a fixed port via
 target memory. Cortex-debug enables the telnet server automatically — no extra
 configuration is needed for that.
 
-However, your `.cfg` **must** include the OpenOCD procs that configure the target's
-debug/trace infrastructure. Typically this means having your board `.cfg` call
-the appropriate TPIU/SWO setup and ITM channel initialization. For example:
-
-```tcl
-# ITM channels
-itm port 0 on
-itm port 31 on
-```
-
 Without a properly configured target (TPIU enabled, ITM channels active, and
 the telnet server reachable), `orbtop-rtos` will fail to connect or report
 empty/zero data.
 
+### OpenOCD Monitor Commands
+
+These custom OpenOCD TCL procs must be defined in your board `.cfg` for the
+monitor commands to work. The extension sends `pc_sampling_config` automatically;
+add the others if your setup requires them.
+
+| Command | Description |
+|---------|-------------|
+| `monitor pc_sampling_config <freq>` | Configure DWT PC sampling (`0`=off, `1`=1.5 Hz, `6`=6 Hz, `24`=24 Hz). Injected automatically by the extension. |
+| `monitor rtos_dwt_config <addr>` | Configure DWT for RTOS thread tracing. Required by `orbtop-rtos -T`. |
+| `monitor sync_enable` / `sync_disable` | Enable or disable SYNC packet generation. |
+| `monitor exception_trace_enable` | Enable exception/interrupt tracing. |
+
+#### TCL proc implementations
+
+Add these to your board `.cfg`:
+
+```tcl
+# --- DWT PC Sampling ---
+# Configures the DWT POSTCNT tap to generate periodic PC samples.
+# freq: 0=off, 1=1.5Hz, 6=6Hz, 24=24Hz (approx. at 480 MHz CPU)
+proc pc_sampling_config {freq} {
+    set DWT_CTRL 0xE0001000
+    set val [mrw $DWT_CTRL]
+
+    if {$freq == 0} {
+        set val [expr {$val & ~(1 << 12)}]
+    } else {
+        set val [expr {$val | (1 << 0) | (1 << 12)}]
+        set val [expr {$val & ~(0xF << 1)}]
+        switch $freq {
+            1  { set val [expr {$val | (0xF << 1)}] }
+            6  { set val [expr {$val | (0x3 << 1)}] }
+            24 { set val [expr {$val | (0x1 << 1)}] }
+        }
+    }
+    mww $DWT_CTRL $val
+}
+
+# --- RTOS DWT Config ---
+# Sets up a DWT comparator to watch the RTOS current-thread pointer.
+# addr: address of the OS thread-id variable (e.g. os_tsk for RTX5)
+proc rtos_dwt_config {addr} {
+    mww 0xE0001020 $addr        ;# DWT_COMP0 = watch address
+    mww 0xE0001024 0x00000000   ;# DWT_MASK0 = exact match
+    mww 0xE0001028 0x000D0720   ;# DWT_FUNCTION0 = data trace, linked
+}
+
+# --- SYNC Packets ---
+proc sync_enable {} {
+    set DWT_CTRL 0xE0001000
+    set val [mrw $DWT_CTRL]
+    set val [expr {$val | (1 << 26)}]   ;# SYNCTAP = bit 26
+    mww $DWT_CTRL $val
+}
+proc sync_disable {} {
+    set DWT_CTRL 0xE0001000
+    set val [mrw $DWT_CTRL]
+    set val [expr {$val & ~(3 << 26)}]
+    mww $DWT_CTRL $val
+}
+
+# --- Exception Tracing ---
+proc exception_trace_enable {} {
+    set DWT_CTRL 0xE0001000
+    set val [mrw $DWT_CTRL]
+    set val [expr {$val | (1 << 16)}]   ;# EXCTRCENA
+    mww $DWT_CTRL $val
+}
+```
+
+### PC Sampling
+
+When `orbuculum.autoStart.pcSampling` is enabled, the extension automatically
+injects `monitor pc_sampling_config <rate>` as a postLaunchCommand. When
+disabled, it sends `pc_sampling_config 0` to make sure the DWT PC sampler
+stays off.
+
+## Example `launch.json`
+
+Minimal cortex-debug configuration that works with this extension:
+
+```json
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug with Orbuculum",
+            "type": "cortex-debug",
+            "request": "launch",
+            "servertype": "openocd",
+            "executable": "${workspaceFolder}/build/firmware.elf",
+            "configFiles": [
+                "board/my_board.cfg"
+            ],
+            "runToEntryPoint": "main",
+            "showDevDebugOutput": "raw"
+        }
+    ]
+}
+```
+
+The extension automatically prepends `.vscode/orbuculum_preconfig.cfg` to
+`configFiles` and injects `monitor pc_sampling_config` into
+`postLaunchCommands` — you do not need to add either of these manually.
+
 ## Settings
 
 All settings are available in the Orbuculum sidebar panel and in VS Code's standard
-settings under the `orbuculum` namespace.
+settings under the `orbuculum` namespace. Settings are locked during an active debug
+session. The Settings panel validates `toolsPath` inline — the field border turns
+green when all binaries are found, yellow for partial matches, and red if the
+directory does not exist.
 
 ### Auto-Start
 
@@ -83,7 +199,7 @@ settings under the `orbuculum` namespace.
 | `orbuculum.autoStart.orbcat` | `true` | Start orbcat when a debug session begins |
 | `orbuculum.autoStart.cpuStats` | `true` | Start ORBTOP RTOS: CPU when a debug session begins |
 | `orbuculum.autoStart.ftrace` | `true` | Start ORBTOP RTOS: Ftrace when a debug session begins |
-| `orbuculum.autoStart.pcSampling` | `false` | Start ORBTOP (PC sampling) when a debug session begins |
+| `orbuculum.autoStart.pcSampling` | `false` | Start ORBTOP: PC Sampling when a debug session begins |
 
 ### Orbcat
 
@@ -104,7 +220,7 @@ settings under the `orbuculum` namespace.
 | `orbuculum.orbtop.interval` | `1000` | Sampling interval in milliseconds |
 | `orbuculum.orbtop.includeExceptions` | `false` | Include exception/interrupt statistics |
 
-### ORBTOP (PC Sampling)
+### ORBTOP: PC Sampling
 
 | Setting | Default | Description |
 |---------|---------|-------------|
