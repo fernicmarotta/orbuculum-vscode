@@ -82,12 +82,14 @@ export class OrbcatPanelProvider implements vscode.WebviewViewProvider {
                     .then(d => vscode.window.showTextDocument(d));
             },
             filter: (msg) => {
-                const text = (msg.text || '').toLowerCase();
-                if (!text) return;
+                const raw = (msg.text || '').trim();
+                if (!raw) return;
+                const predicate = OrbcatPanelProvider._compileFilter(raw);
                 let totalMatches = 0;
                 const recent: string[] = [];
                 for (let i = this._logBuffer.length - 1; i >= 0; i--) {
-                    if (this._logBuffer[i].replace(ANSI_REGEX, '').toLowerCase().includes(text)) {
+                    const plain = this._logBuffer[i].replace(ANSI_REGEX, '').toLowerCase();
+                    if (predicate(plain)) {
                         totalMatches++;
                         if (recent.length < FILTER_LIMIT) {
                             recent.push(this._logBuffer[i]);
@@ -157,6 +159,84 @@ export class OrbcatPanelProvider implements vscode.WebviewViewProvider {
         if (this._webviewReady && this._view) {
             this._view.webview.postMessage(msg);
         }
+    }
+
+    private static _compileFilter(raw: string): (line: string) => boolean {
+        const toks: any[] = [];
+        let i = 0;
+        while (i < raw.length) {
+            while (i < raw.length && raw[i] === ' ') i++;
+            if (i >= raw.length) break;
+            const ch = raw[i];
+            if (ch === '(' || ch === ')') { toks.push(ch); i++; continue; }
+            if (ch === '&' && raw[i + 1] === '&') { toks.push('AND'); i += 2; continue; }
+            if (ch === '|' && raw[i + 1] === '|') { toks.push('OR'); i += 2; continue; }
+            if (ch === '!') { toks.push('NOT'); i++; continue; }
+            if (ch === '"') {
+                let j = i + 1;
+                while (j < raw.length && raw[j] !== '"') j++;
+                toks.push({ t: raw.substring(i + 1, j).toLowerCase() });
+                i = j + 1; continue;
+            }
+            let w = '';
+            while (i < raw.length && ' ()!'.indexOf(raw[i]) === -1
+                && !(raw[i] === '&' && raw[i + 1] === '&')
+                && !(raw[i] === '|' && raw[i + 1] === '|')) {
+                if (raw[i] === '\\' && i + 1 < raw.length) { w += raw[i + 1]; i += 2; }
+                else { w += raw[i]; i++; }
+            }
+            const wl = w.toLowerCase();
+            if (wl === 'and') toks.push('AND');
+            else if (wl === 'or') toks.push('OR');
+            else if (wl === 'not') toks.push('NOT');
+            else if (wl) toks.push({ t: wl });
+        }
+
+        let pos = 0;
+        const peek = () => toks[pos];
+        const next = () => toks[pos++];
+        const isTermStart = (tok: any) => tok && (typeof tok === 'object' || tok === 'NOT' || tok === '(');
+
+        function parseOr(): (s: string) => boolean {
+            let left = parseAnd();
+            while (peek() === 'OR') {
+                next();
+                left = ((a, b) => (s: string) => a(s) || b(s))(left, parseAnd());
+            }
+            return left;
+        }
+        function parseAnd(): (s: string) => boolean {
+            let left = parseNot();
+            while (peek() === 'AND' || isTermStart(peek())) {
+                if (peek() === 'AND') next();
+                left = ((a, b) => (s: string) => a(s) && b(s))(left, parseNot());
+            }
+            return left;
+        }
+        function parseNot(): (s: string) => boolean {
+            if (peek() === 'NOT') {
+                next();
+                return ((c) => (s: string) => !c(s))(parseNot());
+            }
+            return parsePrimary();
+        }
+        function parsePrimary(): (s: string) => boolean {
+            if (peek() === '(') {
+                next();
+                const expr = parseOr();
+                if (peek() === ')') next();
+                return expr;
+            }
+            const tok = next();
+            if (tok && typeof tok === 'object') {
+                const term = tok.t;
+                return (s: string) => s.indexOf(term) !== -1;
+            }
+            return () => true;
+        }
+
+        if (toks.length === 0) return () => true;
+        return parseOr();
     }
 
     private _getConnectionInfo(): any {
@@ -229,7 +309,7 @@ body{
   <button class="tool-btn" id="btn-orbcat" title="Toggle pe-orbcat">&#x25B6;</button>
   <button class="tool-btn" id="btn-restart" title="Restart pe-orbcat">&#x21BB;</button>
   <span id="conn-info" style="font-size:10px;opacity:0.5;font-family:var(--vscode-editor-fontFamily,monospace);white-space:nowrap"></span>
-  <input type="text" id="log-filter" placeholder="Filter (e.g. text, !exclude, \\escape)" />
+  <input type="text" id="log-filter" placeholder="Filter: error and !timeout, warn or fatal, (a or b) and !c" />
   <span id="filter-match" style="font-size:10px;opacity:0.7;white-space:nowrap"></span>
   <label class="chk-label">
     <input type="checkbox" id="chk-autoscroll" checked />
@@ -266,10 +346,56 @@ body{
   var autoScroll = true;
   var orbcatRunning = false;
   var isFilterMode = false;
-  var filterText = '';
+  var filterPredicate = null;
   var loadedStartIndex = 0;
   var pendingLoadMore = false;
   var filterTotalMatches = 0;
+
+  function compileFilter(raw) {
+    var toks = [], i = 0;
+    while (i < raw.length) {
+      while (i < raw.length && raw[i] === ' ') i++;
+      if (i >= raw.length) break;
+      var ch = raw[i];
+      if (ch === '(' || ch === ')') { toks.push(ch); i++; continue; }
+      if (ch === '&' && raw[i+1] === '&') { toks.push('AND'); i += 2; continue; }
+      if (ch === '|' && raw[i+1] === '|') { toks.push('OR'); i += 2; continue; }
+      if (ch === '!') { toks.push('NOT'); i++; continue; }
+      if (ch === '"') { var j = i+1; while (j < raw.length && raw[j] !== '"') j++; toks.push({t:raw.substring(i+1,j).toLowerCase()}); i = j+1; continue; }
+      var w = '';
+      while (i < raw.length && ' ()!'.indexOf(raw[i]) === -1 && !(raw[i]==='&'&&raw[i+1]==='&') && !(raw[i]==='|'&&raw[i+1]==='|')) {
+        if (raw[i] === '\\\\' && i+1 < raw.length) { w += raw[i+1]; i += 2; } else { w += raw[i]; i++; }
+      }
+      var wl = w.toLowerCase();
+      if (wl === 'and') toks.push('AND'); else if (wl === 'or') toks.push('OR'); else if (wl === 'not') toks.push('NOT'); else if (wl) toks.push({t:wl});
+    }
+    var pos = 0;
+    function peek() { return toks[pos]; }
+    function next() { return toks[pos++]; }
+    function isTS(tok) { return tok && (typeof tok === 'object' || tok === 'NOT' || tok === '('); }
+    function pOr() {
+      var left = pAnd();
+      while (peek() === 'OR') { next(); left = (function(a,b){return function(s){return a(s)||b(s)};})(left, pAnd()); }
+      return left;
+    }
+    function pAnd() {
+      var left = pNot();
+      while (peek() === 'AND' || isTS(peek())) { if (peek() === 'AND') next(); left = (function(a,b){return function(s){return a(s)&&b(s)};})(left, pNot()); }
+      return left;
+    }
+    function pNot() {
+      if (peek() === 'NOT') { next(); return (function(c){return function(s){return !c(s)};})(pNot()); }
+      return pPri();
+    }
+    function pPri() {
+      if (peek() === '(') { next(); var e = pOr(); if (peek() === ')') next(); return e; }
+      var tok = next();
+      if (tok && typeof tok === 'object') return (function(t){return function(s){return s.indexOf(t)!==-1};})(tok.t);
+      return function(){return true;};
+    }
+    if (toks.length === 0) return function(){return true;};
+    return pOr();
+  }
 
   function esc(t){
     return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -366,13 +492,15 @@ body{
   var filterTimer=null;
   logFilter.addEventListener('input',function(){
     clearTimeout(filterTimer);
-    filterText=logFilter.value.toLowerCase().trim();
+    var raw=logFilter.value.trim();
     filterTimer=setTimeout(function(){
-      if(filterText){
+      if(raw){
+        filterPredicate=compileFilter(raw);
         isFilterMode=true;
-        vscodeApi.postMessage({command:'filter',text:filterText});
+        vscodeApi.postMessage({command:'filter',text:raw});
       } else {
         isFilterMode=false;
+        filterPredicate=null;
         filterTotalMatches=0;
         filterMatch.textContent='';
         vscodeApi.postMessage({command:'resetView'});
@@ -439,9 +567,9 @@ body{
       }
     },
     logLine: function(msg) {
-      if(isFilterMode){
+      if(isFilterMode && filterPredicate){
         var plain=stripAnsi(msg.text).toLowerCase();
-        if(filterText && plain.indexOf(filterText)!==-1){
+        if(filterPredicate(plain)){
           appendLogLine(msg.text);
           filterTotalMatches++;
           filterMatch.textContent=filterTotalMatches+' matches';

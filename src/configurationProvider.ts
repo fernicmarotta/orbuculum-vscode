@@ -15,6 +15,56 @@ export type OnDebugAdapterInitializedCallback = (
 
 const LOG_PREFIX = '[Orbuculum]';
 
+export class OrbculumConfigurationProvider implements vscode.DebugConfigurationProvider {
+    private _outputChannel: vscode.OutputChannel;
+
+    constructor(outputChannel: vscode.OutputChannel) {
+        this._outputChannel = outputChannel;
+    }
+
+    async resolveDebugConfigurationWithSubstitutedVariables(
+        folder: vscode.WorkspaceFolder | undefined,
+        config: vscode.DebugConfiguration,
+        _token?: vscode.CancellationToken,
+    ): Promise<vscode.DebugConfiguration | undefined> {
+        if (config.type?.toLowerCase() !== 'cortex-debug') {
+            return config;
+        }
+
+        const manualSwo = vscode.workspace.getConfiguration('orbuculum').get<number>('swoPort', 0);
+
+        let swoPort: number;
+        if (manualSwo > 0) {
+            swoPort = manualSwo;
+            this._log(`Using manual SWO port: ${swoPort}`);
+        } else {
+            const [allocated] = await getFreePorts(1);
+            swoPort = allocated;
+            this._log(`Allocated SWO port: ${swoPort}`);
+
+            if (folder) {
+                const preconfigPath = vscode.Uri.joinPath(folder.uri, '.vscode', 'orbuculum_preconfig.cfg');
+                await vscode.workspace.fs.writeFile(preconfigPath, Buffer.from(`set SWO_TRACE_PORT ${swoPort}\n`));
+                this._log(`Wrote preconfig: ${preconfigPath.fsPath}`);
+
+                if (!config.configFiles) {
+                    config.configFiles = [];
+                }
+                config.configFiles.unshift(preconfigPath.fsPath);
+            }
+        }
+
+        config._orbuculum = { swoPort };
+        return config;
+    }
+
+    private _log(message: string): void {
+        const line = `${LOG_PREFIX} ${message}`;
+        console.log(line);
+        this._outputChannel.appendLine(line);
+    }
+}
+
 export class OrbculumDebugAdapterTracker implements vscode.DebugAdapterTracker {
     private _discoveredPorts: DiscoveredPorts;
     private _onInitialized?: OnDebugAdapterInitializedCallback;
@@ -34,10 +84,16 @@ export class OrbculumDebugAdapterTracker implements vscode.DebugAdapterTracker {
         this._outputChannel = outputChannel;
         this._onInitialized = onInitialized;
 
-        const manualSwo = vscode.workspace.getConfiguration('orbuculum').get<number>('swoPort', 0);
-        if (manualSwo > 0) {
-            this._discoveredPorts.swo = manualSwo;
-            this._log(`Using manual SWO port: ${manualSwo}`);
+        const configSwo = (session.configuration as any)?._orbuculum?.swoPort;
+        if (configSwo > 0) {
+            this._discoveredPorts.swo = configSwo;
+            this._log(`SWO port from config provider: ${configSwo}`);
+        } else {
+            const manualSwo = vscode.workspace.getConfiguration('orbuculum').get<number>('swoPort', 0);
+            if (manualSwo > 0) {
+                this._discoveredPorts.swo = manualSwo;
+                this._log(`Using manual SWO port: ${manualSwo}`);
+            }
         }
     }
 

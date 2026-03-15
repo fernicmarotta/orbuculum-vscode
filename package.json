@@ -141,8 +141,8 @@
                 },
                 "orbuculum.swoPort": {
                     "type": "number",
-                    "default": 46000,
-                    "description": "SWO TCP port (must match SWO_TRACE_PORT in your .cfg)"
+                    "default": 0,
+                    "description": "Override SWO TCP port (0 = auto-allocate and write preconfig)"
                 },
                 "orbuculum.autoStart": {
                     "type": "boolean",

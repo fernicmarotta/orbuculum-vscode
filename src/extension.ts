@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import {
+    OrbculumConfigurationProvider,
     OrbculumDebugAdapterTrackerFactory,
     DiscoveredPorts,
 } from './configurationProvider';
@@ -95,9 +96,11 @@ export function activate(context: vscode.ExtensionContext): void {
         }
     };
 
+    const configProvider = new OrbculumConfigurationProvider(outputChannel);
     const trackerFactory = new OrbculumDebugAdapterTrackerFactory(outputChannel, onInitialized);
 
     context.subscriptions.push(
+        vscode.debug.registerDebugConfigurationProvider('cortex-debug', configProvider),
         vscode.debug.registerDebugAdapterTrackerFactory('cortex-debug', trackerFactory),
         vscode.window.registerWebviewViewProvider(OrbcatPanelProvider.viewType, orbcatPanel),
         vscode.window.registerWebviewViewProvider(CpuStatsPanelProvider.viewType, cpuStatsPanel),

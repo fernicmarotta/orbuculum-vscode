@@ -13,11 +13,13 @@ export class SettingsPanelProvider implements vscode.WebviewViewProvider {
     public setDiscoveredPorts(ports: DiscoveredPorts): void {
         this._discoveredPorts = ports;
         this._post({ command: 'portsUpdate', ports: this._portsSummary() });
+        this._post({ command: 'sessionState', active: true });
     }
 
     public clearDiscoveredPorts(): void {
         this._discoveredPorts = null;
         this._post({ command: 'portsUpdate', ports: null });
+        this._post({ command: 'sessionState', active: false });
     }
 
     resolveWebviewView(
@@ -36,6 +38,7 @@ export class SettingsPanelProvider implements vscode.WebviewViewProvider {
                     command: 'init',
                     settings: this._readAllSettings(),
                     ports: this._portsSummary(),
+                    sessionActive: this._discoveredPorts !== null,
                 });
             },
             updateSetting: (msg) => {
@@ -78,7 +81,7 @@ export class SettingsPanelProvider implements vscode.WebviewViewProvider {
             'orbtop.frequency': cfg.get<number>('orbtop.frequency', 480000000),
             'orbtop.interval': cfg.get<number>('orbtop.interval', 1000),
             'orbtop.includeExceptions': cfg.get<boolean>('orbtop.includeExceptions', false),
-            'swoPort': cfg.get<number>('swoPort', 46000),
+            'swoPort': cfg.get<number>('swoPort', 0),
             'autoStart': cfg.get<boolean>('autoStart', true),
         };
     }
@@ -116,6 +119,8 @@ h3:first-child{margin-top:0}
 }
 .field input:focus,.field select:focus{border-color:var(--vscode-focusBorder);outline:none}
 .field input[type=checkbox]{width:auto;margin:0}
+.field input:disabled,.field select:disabled{opacity:0.4;cursor:not-allowed}
+#session-lock{display:none;font-size:10px;opacity:0.5;font-style:italic;margin-bottom:8px}
 #ports-section{
   margin-top:12px;padding:8px;border-radius:4px;
   background:var(--vscode-editor-background);
@@ -136,6 +141,8 @@ h3:first-child{margin-top:0}
   <div id="no-session">No active debug session</div>
   <div id="ports-list" style="display:none"></div>
 </div>
+
+<div id="session-lock">Settings locked during active debug session</div>
 
 <h3>Orbcat (pe-orbcat)</h3>
 <div class="field">
@@ -184,7 +191,7 @@ h3:first-child{margin-top:0}
 <h3>General</h3>
 <div class="field">
   <label>SWO Port</label>
-  <input type="number" id="s-swoPort" data-key="swoPort" data-type="number" placeholder="46000">
+  <input type="number" id="s-swoPort" data-key="swoPort" data-type="number" placeholder="0 = auto">
 </div>
 <div class="field">
   <label>Auto-start</label>
@@ -196,6 +203,7 @@ h3:first-child{margin-top:0}
   var vscodeApi = acquireVsCodeApi();
   var noSession = document.getElementById('no-session');
   var portsList = document.getElementById('ports-list');
+  var sessionLock = document.getElementById('session-lock');
 
   var fields = document.querySelectorAll('[data-key]');
   for (var i = 0; i < fields.length; i++) {
@@ -217,6 +225,13 @@ h3:first-child{margin-top:0}
       if (el.type === 'checkbox') el.checked = !!s[key];
       else el.value = s[key] !== null && s[key] !== undefined ? String(s[key]) : '';
     }
+  }
+
+  function setFieldsLocked(locked) {
+    for (var i = 0; i < fields.length; i++) {
+      fields[i].disabled = locked;
+    }
+    sessionLock.style.display = locked ? 'block' : 'none';
   }
 
   function renderPorts(p) {
@@ -247,12 +262,16 @@ h3:first-child{margin-top:0}
     init: function(msg) {
       applySettings(msg.settings);
       renderPorts(msg.ports);
+      setFieldsLocked(!!msg.sessionActive);
     },
     settingsUpdate: function(msg) {
       applySettings(msg.settings);
     },
     portsUpdate: function(msg) {
       renderPorts(msg.ports);
+    },
+    sessionState: function(msg) {
+      setFieldsLocked(!!msg.active);
     }
   };
 
