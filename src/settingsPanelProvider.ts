@@ -294,9 +294,9 @@ hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0
 
 <hr>
 
-<h3>General</h3>
+<h3>SWO Port</h3>
 <div class="field">
-  <label>SWO Port</label>
+  <label>Mode</label>
   <select id="swo-mode">
     <option value="auto">Auto</option>
     <option value="manual">Manual</option>

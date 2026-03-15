@@ -137,13 +137,14 @@ export function activate(context: vscode.ExtensionContext): void {
         vscode.workspace.onDidChangeConfiguration((e) => {
             if (!e.affectsConfiguration('orbuculum')) return;
 
+            settingsPanel.refresh();
+
             if (e.affectsConfiguration('orbuculum.toolsPath') || e.affectsConfiguration('orbuculum.orbcatPath')
                 || e.affectsConfiguration('orbuculum.orbtopPath') || e.affectsConfiguration('orbuculum.orbtopPcPath')) {
                 orbcatPanel.validateBinary();
                 cpuStatsPanel.validateBinary();
                 ftracePanel.validateBinary();
                 pcSamplingPanel.validateBinary();
-                settingsPanel.refresh();
             }
 
             if (!lastPorts) return;
@@ -174,6 +175,13 @@ export function activate(context: vscode.ExtensionContext): void {
                         elfPath: lastPorts.executable,
                     };
                     setTimeout(() => ftraceService.start(opts), 300);
+                }
+            }
+
+            if (e.affectsConfiguration('orbuculum.pcSampling') || e.affectsConfiguration('orbuculum.orbtopPcPath')) {
+                if (orbtopPcService.isRunning() && lastPorts.swo && lastPorts.executable) {
+                    orbtopPcService.stop();
+                    setTimeout(() => orbtopPcService.start({ swoPort: lastPorts!.swo!, elfPath: lastPorts!.executable! }), 300);
                 }
             }
         }),

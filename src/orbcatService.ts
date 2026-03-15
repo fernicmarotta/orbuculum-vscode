@@ -184,7 +184,7 @@ export class OrbcatService implements vscode.Disposable {
     }
 
     private _onLine(rawLine: string): void {
-        const cleanLine = rawLine.replace(/[\x00-\x08\x0B\x0C\x0E-\x1A\x7F-\x9F]/g, '');
+        const cleanLine = rawLine.replace(/\uFFFD/g, '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1A\x7F-\x9F]/g, '');
         this._outputChannel.appendLine(cleanLine.replace(/\x1B\[[0-9;]*[A-Za-z]/g, ''));
 
         for (const cb of this._lineCallbacks) {
