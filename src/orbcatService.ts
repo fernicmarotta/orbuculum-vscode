@@ -109,10 +109,10 @@ export class OrbcatService implements vscode.Disposable {
 
     private _spawn(args: string[]): Promise<void> {
         return new Promise<void>((resolve, reject) => {
-            const executable = vscode.workspace.getConfiguration('orbuculum').get<string>('orbcatPath', 'pe-orbcat');
+            const executable = vscode.workspace.getConfiguration('orbuculum').get<string>('orbcatPath', 'orbcat');
 
             console.log(`OrbcatService: spawning ${executable} ${args.join(' ')}`);
-            this._outputChannel.appendLine(`[pe-orbcat] Starting: ${executable} ${args.join(' ')}`);
+            this._outputChannel.appendLine(`[orbcat] Starting: ${executable} ${args.join(' ')}`);
 
             let proc: ChildProcess;
             try {
@@ -121,7 +121,7 @@ export class OrbcatService implements vscode.Disposable {
                 });
             } catch (err) {
                 return reject(new Error(
-                    `Failed to spawn pe-orbcat. Is it installed and in PATH? (${err})`
+                    `Failed to spawn orbcat. Is it installed and in PATH? (${err})`
                 ));
             }
 
@@ -143,9 +143,9 @@ export class OrbcatService implements vscode.Disposable {
                 this._process = null;
                 this._readline = null;
                 const msg = err.message.includes('ENOENT')
-                    ? 'pe-orbcat not found in PATH. Please install Orbuculum tools.'
-                    : `pe-orbcat error: ${err.message}`;
-                this._outputChannel.appendLine(`[pe-orbcat] ERROR: ${msg}`);
+                    ? 'orbcat not found in PATH. Please install Orbuculum tools.'
+                    : `orbcat error: ${err.message}`;
+                this._outputChannel.appendLine(`[orbcat] ERROR: ${msg}`);
                 this._notifyError(msg);
                 this._notifyStateChange(false);
                 reject(new Error(msg));
@@ -153,11 +153,11 @@ export class OrbcatService implements vscode.Disposable {
 
             proc.on('exit', (code, signal) => {
                 const reason = signal ? `signal ${signal}` : `code ${code}`;
-                console.log(`OrbcatService: pe-orbcat exited (${reason})`);
-                this._outputChannel.appendLine(`[pe-orbcat] Exited (${reason})`);
+                console.log(`OrbcatService: orbcat exited (${reason})`);
+                this._outputChannel.appendLine(`[orbcat] Exited (${reason})`);
 
                 if (code !== 0 && code !== null && stderrBuf.trim()) {
-                    this._notifyError(`pe-orbcat exited with ${reason}: ${stderrBuf.trim()}`);
+                    this._notifyError(`orbcat exited with ${reason}: ${stderrBuf.trim()}`);
                 }
 
                 this._process = null;
@@ -178,14 +178,12 @@ export class OrbcatService implements vscode.Disposable {
     }
 
     private _onLine(rawLine: string): void {
-        const plainLine = rawLine
-            .replace(/\x1B\[[0-9;]*[A-Za-z]/g, '')
-            .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g, '');
-        this._outputChannel.appendLine(plainLine);
+        const cleanLine = rawLine.replace(/[\x00-\x08\x0B\x0C\x0E-\x1A\x7F-\x9F]/g, '');
+        this._outputChannel.appendLine(cleanLine.replace(/\x1B\[[0-9;]*[A-Za-z]/g, ''));
 
         for (const cb of this._lineCallbacks) {
             try {
-                cb(plainLine);
+                cb(cleanLine);
             } catch (err) {
                 console.error('OrbcatService: error in line callback', err);
             }

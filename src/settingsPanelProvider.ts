@@ -76,8 +76,8 @@ export class SettingsPanelProvider implements vscode.WebviewViewProvider {
             'autoStart.cpuStats': cfg.get<boolean>('autoStart.cpuStats', true),
             'autoStart.ftrace': cfg.get<boolean>('autoStart.ftrace', true),
             'autoStart.pcSampling': cfg.get<boolean>('autoStart.pcSampling', false),
-            'orbcatPath': cfg.get<string>('orbcatPath', 'pe-orbcat'),
-            'orbtopPath': cfg.get<string>('orbtopPath', 'pe-orbtop-rtos'),
+            'orbcatPath': cfg.get<string>('orbcatPath', 'orbcat'),
+            'orbtopPath': cfg.get<string>('orbtopPath', 'orbtop-rtos'),
             'orbcat.channels': cfg.get<string>('orbcat.channels', '0,%c'),
             'orbcat.timestamp': cfg.get<string>('orbcat.timestamp', 'a'),
             'orbcat.extraArgs': cfg.get<string>('orbcat.extraArgs', ''),
@@ -86,7 +86,7 @@ export class SettingsPanelProvider implements vscode.WebviewViewProvider {
             'orbtop.interval': cfg.get<number>('orbtop.interval', 1000),
             'orbtop.includeExceptions': cfg.get<boolean>('orbtop.includeExceptions', false),
             'pcSampling.rate': cfg.get<number>('pcSampling.rate', 1),
-            'orbtopPcPath': cfg.get<string>('orbtopPcPath', 'pe-orbtop'),
+            'orbtopPcPath': cfg.get<string>('orbtopPcPath', 'orbtop'),
             'swoPort': cfg.get<number>('swoPort', 0),
         };
     }
@@ -153,7 +153,7 @@ hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0
 
 <hr>
 
-<h3>Orbcat (pe-orbcat)</h3>
+<h3>Orbcat (orbcat)</h3>
 <div class="field">
   <label>Auto-start</label>
   <input type="checkbox" id="s-autoStart.orbcat" data-key="autoStart.orbcat" data-type="boolean">
@@ -177,7 +177,7 @@ hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0
 
 <hr>
 
-<h3>ORBTOP RTOS (pe-orbtop-rtos)</h3>
+<h3>ORBTOP RTOS (orbtop-rtos)</h3>
 <div class="field">
   <label>Auto-start CPU</label>
   <input type="checkbox" id="s-autoStart.cpuStats" data-key="autoStart.cpuStats" data-type="boolean">
@@ -213,7 +213,7 @@ hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0
 
 <hr>
 
-<h3>PC Sampling (pe-orbtop)</h3>
+<h3>PC Sampling (orbtop)</h3>
 <div class="field">
   <label>Auto-start</label>
   <input type="checkbox" id="s-autoStart.pcSampling" data-key="autoStart.pcSampling" data-type="boolean">

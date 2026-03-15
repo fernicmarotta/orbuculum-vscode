@@ -113,18 +113,18 @@
                 "orbuculum.orbcat.timestamp": {
                     "type": "string",
                     "default": "a",
-                    "description": "Timestamp format for pe-orbcat (-T flag)"
+                    "description": "Timestamp format for orbcat (-T flag)"
                 },
                 "orbuculum.orbcat.extraArgs": {
                     "type": "string",
                     "default": "",
-                    "description": "Extra arguments for pe-orbcat"
+                    "description": "Extra arguments for orbcat"
                 },
                 "orbuculum.orbtop.rtosType": {
                     "type": "string",
                     "enum": ["rtx5", "freertos", "zephyr"],
                     "default": "rtx5",
-                    "description": "RTOS type for pe-orbtop-rtos"
+                    "description": "RTOS type for orbtop-rtos"
                 },
                 "orbuculum.orbtop.frequency": {
                     "type": "number",
@@ -144,7 +144,7 @@
                 "orbuculum.autoStart.orbcat": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Auto-start pe-orbcat when a debug session begins"
+                    "description": "Auto-start orbcat when a debug session begins"
                 },
                 "orbuculum.autoStart.cpuStats": {
                     "type": "boolean",
@@ -168,18 +168,18 @@
                 },
                 "orbuculum.orbcatPath": {
                     "type": "string",
-                    "default": "pe-orbcat",
-                    "description": "Path to pe-orbcat binary"
+                    "default": "orbcat",
+                    "description": "Path to orbcat binary"
                 },
                 "orbuculum.orbtopPath": {
                     "type": "string",
-                    "default": "pe-orbtop-rtos",
-                    "description": "Path to pe-orbtop-rtos binary"
+                    "default": "orbtop-rtos",
+                    "description": "Path to orbtop-rtos binary"
                 },
                 "orbuculum.orbtopPcPath": {
                     "type": "string",
-                    "default": "pe-orbtop",
-                    "description": "Path to pe-orbtop binary (for PC sampling)"
+                    "default": "orbtop",
+                    "description": "Path to orbtop binary (for PC sampling)"
                 },
                 "orbuculum.swoPort": {
                     "type": "number",

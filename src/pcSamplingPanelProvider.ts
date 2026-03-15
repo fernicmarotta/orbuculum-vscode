@@ -152,7 +152,7 @@ tr:hover td{background:var(--vscode-list-hoverBackground)}
   </table>
 </div>
 <div id="toolbar">
-  <button class="tool-btn" id="btn-toggle" title="Toggle pe-orbtop">&#x25B6;</button>
+  <button class="tool-btn" id="btn-toggle" title="Toggle orbtop">&#x25B6;</button>
   <span class="status-dot stopped" id="status-dot"></span>
   <span class="status-text" id="status-text">Stopped</span>
   <span id="conn-info" style="font-size:10px;opacity:0.5;font-family:var(--vscode-editor-fontFamily,monospace);white-space:nowrap"></span>
@@ -219,7 +219,7 @@ tr:hover td{background:var(--vscode-list-hoverBackground)}
 
   function updateToggleBtn() {
     btnToggle.innerHTML = running ? '\\u25A0' : '\\u25B6';
-    btnToggle.title = running ? 'Stop pe-orbtop' : 'Start pe-orbtop';
+    btnToggle.title = running ? 'Stop orbtop' : 'Start orbtop';
   }
 
   function resetInactivityTimer() {

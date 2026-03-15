@@ -193,7 +193,7 @@ select{
   </div>
 </div>
 <div id="toolbar">
-  <button class="tool-btn" id="btn-toggle" title="Toggle pe-orbtop-rtos">&#x25B6;</button>
+  <button class="tool-btn" id="btn-toggle" title="Toggle orbtop-rtos">&#x25B6;</button>
   <span class="status-dot stopped" id="status-dot"></span>
   <span class="status-text" id="status-text">Stopped</span>
   <span id="conn-info" style="font-size:10px;opacity:0.5;font-family:var(--vscode-editor-fontFamily,monospace);white-space:nowrap"></span>
@@ -250,7 +250,7 @@ select{
 
   function updateToggleBtn() {
     btnToggle.innerHTML = running ? '\\u25A0' : '\\u25B6';
-    btnToggle.title = running ? 'Stop pe-orbtop-rtos' : 'Start pe-orbtop-rtos';
+    btnToggle.title = running ? 'Stop orbtop-rtos' : 'Start orbtop-rtos';
   }
 
   function resetInactivityTimer() {

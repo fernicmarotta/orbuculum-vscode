@@ -102,9 +102,9 @@ export class OrbtopPcService implements vscode.Disposable {
 
     private _spawn(args: string[]): Promise<void> {
         return new Promise<void>((resolve, reject) => {
-            const executable = vscode.workspace.getConfiguration('orbuculum').get<string>('orbtopPcPath', 'pe-orbtop');
+            const executable = vscode.workspace.getConfiguration('orbuculum').get<string>('orbtopPcPath', 'orbtop');
 
-            this._outputChannel.appendLine(`[pe-orbtop] Starting: ${executable} ${args.join(' ')}`);
+            this._outputChannel.appendLine(`[orbtop] Starting: ${executable} ${args.join(' ')}`);
             this._jsonBuf = '';
             this._braceDepth = 0;
 
@@ -115,7 +115,7 @@ export class OrbtopPcService implements vscode.Disposable {
                 });
             } catch (err) {
                 return reject(new Error(
-                    `Failed to spawn pe-orbtop. Is it installed and in PATH? (${err})`
+                    `Failed to spawn orbtop. Is it installed and in PATH? (${err})`
                 ));
             }
 
@@ -128,16 +128,16 @@ export class OrbtopPcService implements vscode.Disposable {
 
             proc.stderr?.on('data', (chunk: Buffer) => {
                 const text = chunk.toString().trim();
-                if (text) this._outputChannel.appendLine(`[pe-orbtop stderr] ${text}`);
+                if (text) this._outputChannel.appendLine(`[orbtop stderr] ${text}`);
             });
 
             proc.on('error', (err) => {
                 this._process = null;
                 this._readline = null;
                 const msg = err.message.includes('ENOENT')
-                    ? 'pe-orbtop not found in PATH. Please install Orbuculum tools.'
-                    : `pe-orbtop error: ${err.message}`;
-                this._outputChannel.appendLine(`[pe-orbtop] ERROR: ${msg}`);
+                    ? 'orbtop not found in PATH. Please install Orbuculum tools.'
+                    : `orbtop error: ${err.message}`;
+                this._outputChannel.appendLine(`[orbtop] ERROR: ${msg}`);
                 this._notifyError(msg);
                 this._notifyStateChange(false);
                 reject(new Error(msg));
@@ -145,10 +145,10 @@ export class OrbtopPcService implements vscode.Disposable {
 
             proc.on('exit', (code, signal) => {
                 const reason = signal ? `signal ${signal}` : `code ${code}`;
-                this._outputChannel.appendLine(`[pe-orbtop] Exited (${reason})`);
+                this._outputChannel.appendLine(`[orbtop] Exited (${reason})`);
 
                 if (code !== 0 && code !== null) {
-                    this._notifyError(`pe-orbtop exited with ${reason}`);
+                    this._notifyError(`orbtop exited with ${reason}`);
                 }
 
                 this._process = null;
@@ -194,7 +194,7 @@ export class OrbtopPcService implements vscode.Disposable {
                 try { cb(obj); } catch {}
             }
         } catch {
-            this._outputChannel.appendLine(`[pe-orbtop] Failed to parse JSON: ${raw.substring(0, 200)}`);
+            this._outputChannel.appendLine(`[orbtop] Failed to parse JSON: ${raw.substring(0, 200)}`);
         }
     }
 

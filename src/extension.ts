@@ -41,13 +41,13 @@ export function activate(context: vscode.ExtensionContext): void {
         const cfg = vscode.workspace.getConfiguration('orbuculum');
 
         if (cfg.get<boolean>('autoStart.orbcat', true)) {
-            outputChannel.appendLine(`[Orbuculum] Starting pe-orbcat → localhost:${ports.swo}`);
+            outputChannel.appendLine(`[Orbuculum] Starting orbcat → localhost:${ports.swo}`);
             orbcatService.start(ports.swo);
         }
 
         if (ports.telnet && ports.executable) {
             if (cfg.get<boolean>('autoStart.cpuStats', true)) {
-                outputChannel.appendLine(`[Orbuculum] Starting pe-orbtop-rtos (CPU) → SWO=${ports.swo} telnet=${ports.telnet} UDP=${ports.udp} ELF=${ports.executable}`);
+                outputChannel.appendLine(`[Orbuculum] Starting orbtop-rtos (CPU) → SWO=${ports.swo} telnet=${ports.telnet} UDP=${ports.udp} ELF=${ports.executable}`);
                 udpListener.start(ports.udp);
                 orbtopService.start({
                     swoPort: ports.swo,
@@ -57,7 +57,7 @@ export function activate(context: vscode.ExtensionContext): void {
                 });
             }
             if (cfg.get<boolean>('autoStart.ftrace', true)) {
-                outputChannel.appendLine(`[Orbuculum] Starting pe-orbtop-rtos (Ftrace) → SWO=${ports.swo} telnet=${ports.telnet} ELF=${ports.executable}`);
+                outputChannel.appendLine(`[Orbuculum] Starting orbtop-rtos (Ftrace) → SWO=${ports.swo} telnet=${ports.telnet} ELF=${ports.executable}`);
                 ftraceService.start({
                     swoPort: ports.swo,
                     telnetPort: ports.telnet,
@@ -65,11 +65,11 @@ export function activate(context: vscode.ExtensionContext): void {
                 });
             }
         } else {
-            outputChannel.appendLine(`[Orbuculum] Missing telnet=${ports.telnet ?? 'N/A'} or ELF=${ports.executable ?? 'N/A'} — pe-orbtop-rtos will not start`);
+            outputChannel.appendLine(`[Orbuculum] Missing telnet=${ports.telnet ?? 'N/A'} or ELF=${ports.executable ?? 'N/A'} — orbtop-rtos will not start`);
         }
 
         if (cfg.get<boolean>('autoStart.pcSampling', false) && ports.executable) {
-            outputChannel.appendLine(`[Orbuculum] Starting pe-orbtop (PC sampling) → SWO=${ports.swo} ELF=${ports.executable}`);
+            outputChannel.appendLine(`[Orbuculum] Starting orbtop (PC sampling) → SWO=${ports.swo} ELF=${ports.executable}`);
             orbtopPcService.start({ swoPort: ports.swo, elfPath: ports.executable });
         }
     }

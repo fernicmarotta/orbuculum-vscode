@@ -103,10 +103,10 @@ export class OrbtopService implements vscode.Disposable {
 
     private _spawn(args: string[]): Promise<void> {
         return new Promise<void>((resolve, reject) => {
-            const executable = vscode.workspace.getConfiguration('orbuculum').get<string>('orbtopPath', 'pe-orbtop-rtos');
+            const executable = vscode.workspace.getConfiguration('orbuculum').get<string>('orbtopPath', 'orbtop-rtos');
 
             console.log(`OrbtopService: spawning ${executable} ${args.join(' ')}`);
-            this._outputChannel.appendLine(`[pe-orbtop-rtos] Starting: ${executable} ${args.join(' ')}`);
+            this._outputChannel.appendLine(`[orbtop-rtos] Starting: ${executable} ${args.join(' ')}`);
             this._stderrLines = [];
 
             let proc: ChildProcess;
@@ -116,7 +116,7 @@ export class OrbtopService implements vscode.Disposable {
                 });
             } catch (err) {
                 return reject(new Error(
-                    `Failed to spawn pe-orbtop-rtos. Is it installed and in PATH? (${err})`
+                    `Failed to spawn orbtop-rtos. Is it installed and in PATH? (${err})`
                 ));
             }
 
@@ -138,9 +138,9 @@ export class OrbtopService implements vscode.Disposable {
                 this._process = null;
                 this._readline = null;
                 const msg = err.message.includes('ENOENT')
-                    ? 'pe-orbtop-rtos not found in PATH. Please install Orbuculum tools.'
-                    : `pe-orbtop-rtos error: ${err.message}`;
-                this._outputChannel.appendLine(`[pe-orbtop-rtos] ERROR: ${msg}`);
+                    ? 'orbtop-rtos not found in PATH. Please install Orbuculum tools.'
+                    : `orbtop-rtos error: ${err.message}`;
+                this._outputChannel.appendLine(`[orbtop-rtos] ERROR: ${msg}`);
                 this._notifyError(msg);
                 this._notifyStateChange(false);
                 reject(new Error(msg));
@@ -148,7 +148,7 @@ export class OrbtopService implements vscode.Disposable {
 
             proc.on('exit', (code, signal) => {
                 const reason = signal ? `signal ${signal}` : `code ${code}`;
-                this._outputChannel.appendLine(`[pe-orbtop-rtos] Exited (${reason})`);
+                this._outputChannel.appendLine(`[orbtop-rtos] Exited (${reason})`);
 
                 if (code !== 0 && code !== null) {
                     const errorMsg = this._extractError() || `Process exited with ${reason}`;

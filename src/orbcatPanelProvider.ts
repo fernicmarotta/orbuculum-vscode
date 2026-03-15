@@ -306,8 +306,8 @@ body{
   <div id="log-placeholder">Start a debug session to see SWO logs</div>
 </div>
 <div id="log-toolbar">
-  <button class="tool-btn" id="btn-orbcat" title="Toggle pe-orbcat">&#x25B6;</button>
-  <button class="tool-btn" id="btn-restart" title="Restart pe-orbcat">&#x21BB;</button>
+  <button class="tool-btn" id="btn-orbcat" title="Toggle orbcat">&#x25B6;</button>
+  <button class="tool-btn" id="btn-restart" title="Restart orbcat">&#x21BB;</button>
   <span id="conn-info" style="font-size:10px;opacity:0.5;font-family:var(--vscode-editor-fontFamily,monospace);white-space:nowrap"></span>
   <input type="text" id="log-filter" placeholder="Filter: error and !timeout, warn or fatal, (a or b) and !c" />
   <span id="filter-match" style="font-size:10px;opacity:0.7;white-space:nowrap"></span>
@@ -486,7 +486,7 @@ body{
 
   function updateOrbcatBtn(){
     btnOrbcat.innerHTML=orbcatRunning?'\\u25A0':'\\u25B6';
-    btnOrbcat.title=orbcatRunning?'Stop pe-orbcat':'Start pe-orbcat';
+    btnOrbcat.title=orbcatRunning?'Stop orbcat':'Start orbcat';
   }
 
   var filterTimer=null;

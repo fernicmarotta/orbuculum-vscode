@@ -95,7 +95,7 @@ export class FtraceService implements vscode.Disposable {
 
     private _spawn(args: string[]): Promise<void> {
         return new Promise<void>((resolve, reject) => {
-            const executable = vscode.workspace.getConfiguration('orbuculum').get<string>('orbtopPath', 'pe-orbtop-rtos');
+            const executable = vscode.workspace.getConfiguration('orbuculum').get<string>('orbtopPath', 'orbtop-rtos');
 
             console.log(`FtraceService: spawning ${executable} ${args.join(' ')}`);
             this._outputChannel.appendLine(`[ftrace] Starting: ${executable} ${args.join(' ')}`);
@@ -107,7 +107,7 @@ export class FtraceService implements vscode.Disposable {
                 });
             } catch (err) {
                 return reject(new Error(
-                    `Failed to spawn pe-orbtop-rtos for ftrace. Is it installed? (${err})`
+                    `Failed to spawn orbtop-rtos for ftrace. Is it installed? (${err})`
                 ));
             }
 
@@ -130,7 +130,7 @@ export class FtraceService implements vscode.Disposable {
                 this._process = null;
                 this._readline = null;
                 const msg = err.message.includes('ENOENT')
-                    ? 'pe-orbtop-rtos not found in PATH.'
+                    ? 'orbtop-rtos not found in PATH.'
                     : `ftrace error: ${err.message}`;
                 this._notifyError(msg);
                 this._notifyStateChange(false);
