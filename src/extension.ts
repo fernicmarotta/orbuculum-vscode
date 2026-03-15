@@ -137,6 +137,15 @@ export function activate(context: vscode.ExtensionContext): void {
         vscode.workspace.onDidChangeConfiguration((e) => {
             if (!e.affectsConfiguration('orbuculum')) return;
 
+            if (e.affectsConfiguration('orbuculum.toolsPath') || e.affectsConfiguration('orbuculum.orbcatPath')
+                || e.affectsConfiguration('orbuculum.orbtopPath') || e.affectsConfiguration('orbuculum.orbtopPcPath')) {
+                orbcatPanel.validateBinary();
+                cpuStatsPanel.validateBinary();
+                ftracePanel.validateBinary();
+                pcSamplingPanel.validateBinary();
+                settingsPanel.refresh();
+            }
+
             if (!lastPorts) return;
 
             if (e.affectsConfiguration('orbuculum.orbcat') || e.affectsConfiguration('orbuculum.orbcatPath')) {

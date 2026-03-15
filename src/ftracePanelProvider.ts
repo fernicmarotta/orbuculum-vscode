@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { FtraceService, FtraceStartOptions } from './ftraceService';
+import { checkBinary } from './binaryCheck';
 
 export class FtracePanelProvider implements vscode.WebviewViewProvider {
     public static readonly viewType = 'orbuculum.ftracePanel';
@@ -54,6 +55,7 @@ export class FtracePanelProvider implements vscode.WebviewViewProvider {
                     running: this._ftraceService.isRunning(),
                     connection: this._getConnectionInfo(),
                 });
+                this.validateBinary();
             },
             toggleFtrace: () => {
                 if (this._ftraceService.isRunning()) {
@@ -73,6 +75,11 @@ export class FtracePanelProvider implements vscode.WebviewViewProvider {
 
         webviewView.webview.onDidReceiveMessage(msg => handlers[msg.command]?.(msg));
         webviewView.onDidDispose(() => { this._view = undefined; this._webviewReady = false; });
+    }
+
+    public validateBinary(): void {
+        const r = checkBinary('orbtopPath', 'orbtop-rtos');
+        this._post({ command: 'binaryCheck', exists: r.exists, resolved: r.resolved });
     }
 
     public clearSession(): void {
@@ -155,12 +162,14 @@ select,.tool-btn{
 .status-text{font-size:10px;opacity:0.7}
 .spacer{flex:1}
 #event-count{font-size:10px;opacity:0.7}
+#binary-warning{display:none;padding:6px 8px;font-size:11px;background:var(--vscode-inputValidation-warningBackground,#ff980022);color:var(--vscode-editorWarning-foreground,#ff9800);border-bottom:1px solid var(--vscode-inputValidation-warningBorder,#ff980044)}
 #placeholder{
   display:flex;align-items:center;justify-content:center;height:100%;
   color:var(--vscode-descriptionForeground);font-size:12px;position:absolute;top:0;left:0;right:0;bottom:0;
 }
 </style></head>
 <body>
+<div id="binary-warning"></div>
 
 <div id="controls">
   <select id="timespan">
@@ -790,6 +799,11 @@ select,.tool-btn{
     },
     error: function(msg) {
       setStatus('error', msg.message);
+    },
+    binaryCheck: function(msg) {
+      var w = document.getElementById('binary-warning');
+      if (msg.exists) { w.style.display = 'none'; }
+      else { w.textContent = msg.resolved + ' not found'; w.style.display = 'block'; }
     }
   };
 

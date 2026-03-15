@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { OrbcatService } from './orbcatService';
+import { checkBinary } from './binaryCheck';
 
 const MAX_LOG_LINES = 200_000;
 const INIT_LINES = 5000;
@@ -62,6 +63,7 @@ export class OrbcatPanelProvider implements vscode.WebviewViewProvider {
                     connection: this._getConnectionInfo(),
                 });
                 this._sendInitLines();
+                this.validateBinary();
             },
             toggleOrbcat: () => {
                 if (this._orbcatService.isRunning()) {
@@ -131,6 +133,11 @@ export class OrbcatPanelProvider implements vscode.WebviewViewProvider {
             this._view = undefined;
             this._webviewReady = false;
         });
+    }
+
+    public validateBinary(): void {
+        const r = checkBinary('orbcatPath', 'orbcat');
+        this._post({ command: 'binaryCheck', exists: r.exists, resolved: r.resolved });
     }
 
     public refresh(): void {
@@ -298,9 +305,11 @@ body{
 .ansi-fg-br-black{color:#666}.ansi-fg-br-red{color:#f14c4c}.ansi-fg-br-green{color:#23d18b}
 .ansi-fg-br-yellow{color:#f5f543}.ansi-fg-br-blue{color:#3b8eea}.ansi-fg-br-magenta{color:#d670d6}
 .ansi-fg-br-cyan{color:#29b8db}.ansi-fg-br-white{color:#fff}
+#binary-warning{display:none;padding:6px 8px;font-size:11px;background:var(--vscode-inputValidation-warningBackground,#ff980022);color:var(--vscode-editorWarning-foreground,#ff9800);border-bottom:1px solid var(--vscode-inputValidation-warningBorder,#ff980044)}
 </style>
 </head>
 <body>
+<div id="binary-warning"></div>
 
 <div id="log-output">
   <div id="log-placeholder">Start a debug session to see SWO logs</div>
@@ -565,6 +574,11 @@ body{
       } else {
         connInfo.textContent = '';
       }
+    },
+    binaryCheck: function(msg) {
+      var w = document.getElementById('binary-warning');
+      if (msg.exists) { w.style.display = 'none'; }
+      else { w.textContent = msg.resolved + ' not found'; w.style.display = 'block'; }
     },
     logLine: function(msg) {
       if(isFilterMode && filterPredicate){

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { OrbtopPcService, OrbtopPcStartOptions } from './orbtopPcService';
+import { checkBinary } from './binaryCheck';
 
 export class PcSamplingPanelProvider implements vscode.WebviewViewProvider {
     public static readonly viewType = 'orbuculum.pcSamplingPanel';
@@ -53,6 +54,7 @@ export class PcSamplingPanelProvider implements vscode.WebviewViewProvider {
                         ? { swoPort: this._startOptions.swoPort, elfPath: this._startOptions.elfPath }
                         : null,
                 });
+                this.validateBinary();
             },
             togglePc: () => {
                 if (this._pcService.isRunning()) {
@@ -67,6 +69,11 @@ export class PcSamplingPanelProvider implements vscode.WebviewViewProvider {
 
         webviewView.webview.onDidReceiveMessage(msg => handlers[msg.command]?.(msg));
         webviewView.onDidDispose(() => { this._view = undefined; this._webviewReady = false; });
+    }
+
+    public validateBinary(): void {
+        const r = checkBinary('orbtopPcPath', 'orbtop');
+        this._post({ command: 'binaryCheck', exists: r.exists, resolved: r.resolved });
     }
 
     public clearSession(): void {
@@ -135,8 +142,10 @@ tr:hover td{background:var(--vscode-list-hoverBackground)}
 .status-dot.error{background:#f14c4c}
 .status-text{font-size:10px;opacity:0.7}
 .spacer{flex:1}
+#binary-warning{display:none;padding:6px 8px;font-size:11px;background:var(--vscode-inputValidation-warningBackground,#ff980022);color:var(--vscode-editorWarning-foreground,#ff9800);border-bottom:1px solid var(--vscode-inputValidation-warningBorder,#ff980044)}
 </style></head>
 <body>
+<div id="binary-warning"></div>
 <div id="error-bar"></div>
 <div id="content">
   <div id="placeholder">Enable PC Sampling in settings and start a debug session</div>
@@ -340,6 +349,11 @@ tr:hover td{background:var(--vscode-list-hoverBackground)}
       errorBar.textContent = msg.message;
       errorBar.style.display = 'block';
       setStatus('error', msg.message);
+    },
+    binaryCheck: function(msg) {
+      var w = document.getElementById('binary-warning');
+      if (msg.exists) { w.style.display = 'none'; }
+      else { w.textContent = msg.resolved + ' not found'; w.style.display = 'block'; }
     }
   };
 
