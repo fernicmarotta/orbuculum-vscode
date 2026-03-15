@@ -163,7 +163,7 @@
                 "orbuculum.autoStart.pcSampling": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Auto-start PC Sampling and inject 'monitor pc_sampling_config' on launch"
+                    "description": "Auto-start ORBTOP: PC Sampling when a debug session begins"
                 },
                 "orbuculum.pcSampling.rate": {
                     "type": "number",

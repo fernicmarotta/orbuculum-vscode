@@ -273,7 +273,7 @@ hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0
 
 <hr>
 
-<h3>ORBTOP</h3>
+<h3>ORBTOP: PC Sampling</h3>
 <div class="field">
   <label>Auto-start</label>
   <input type="checkbox" id="s-autoStart.pcSampling" data-key="autoStart.pcSampling" data-type="boolean">

@@ -11,7 +11,7 @@ Frontend for [Orbuculum](https://github.com/orbcode/orbuculum) tools, integrated
 | **Orbcat** | ITM channel viewer with configurable channels, timestamps, and format strings |
 | **ORBTOP RTOS: CPU** | Per-thread CPU usage, max CPU, context switches, and priority — for RTX5, FreeRTOS, and Zephyr |
 | **ORBTOP RTOS: Ftrace** | Function-trace timeline with thread context visualization |
-| **ORBTOP** | DWT PC-sampling profiler — per-function CPU percentage with sortable columns |
+| **ORBTOP: PC Sampling** | DWT PC-sampling profiler — per-function CPU percentage with sortable columns |
 | **Settings** | Sidebar panel to configure all tools, view active ports, and toggle auto-start |
 
 All panels have a play/stop toggle button to start and stop their respective tool
