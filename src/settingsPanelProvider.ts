@@ -76,6 +76,7 @@ export class SettingsPanelProvider implements vscode.WebviewViewProvider {
             'autoStart.cpuStats': cfg.get<boolean>('autoStart.cpuStats', true),
             'autoStart.ftrace': cfg.get<boolean>('autoStart.ftrace', true),
             'autoStart.pcSampling': cfg.get<boolean>('autoStart.pcSampling', false),
+            'toolsPath': cfg.get<string>('toolsPath', ''),
             'orbcatPath': cfg.get<string>('orbcatPath', 'orbcat'),
             'orbtopPath': cfg.get<string>('orbtopPath', 'orbtop-rtos'),
             'orbcat.channels': cfg.get<string>('orbcat.channels', '0,%c'),
@@ -150,6 +151,14 @@ hr{border:none;border-top:1px solid var(--vscode-panel-border,rgba(128,128,128,0
 </div>
 
 <div id="session-lock">Settings locked during active debug session</div>
+
+<hr>
+
+<h3>General</h3>
+<div class="field">
+  <label>Tools path</label>
+  <input type="text" id="s-toolsPath" data-key="toolsPath" placeholder="Leave empty to use PATH">
+</div>
 
 <hr>
 

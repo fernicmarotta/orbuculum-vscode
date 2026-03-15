@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as path from 'path';
 import { ChildProcess, spawn } from 'child_process';
 import { createInterface, Interface as ReadlineInterface } from 'readline';
 
@@ -95,7 +96,12 @@ export class FtraceService implements vscode.Disposable {
 
     private _spawn(args: string[]): Promise<void> {
         return new Promise<void>((resolve, reject) => {
-            const executable = vscode.workspace.getConfiguration('orbuculum').get<string>('orbtopPath', 'orbtop-rtos');
+            const config = vscode.workspace.getConfiguration('orbuculum');
+            const toolsPath = config.get<string>('toolsPath', '');
+            let executable = config.get<string>('orbtopPath', 'orbtop-rtos')!;
+            if (toolsPath && !path.isAbsolute(executable)) {
+                executable = path.join(toolsPath, executable);
+            }
 
             console.log(`FtraceService: spawning ${executable} ${args.join(' ')}`);
             this._outputChannel.appendLine(`[ftrace] Starting: ${executable} ${args.join(' ')}`);

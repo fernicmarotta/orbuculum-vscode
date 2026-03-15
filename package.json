@@ -168,6 +168,11 @@
                     "enumDescriptions": ["Off", "1.5 Hz", "6 Hz", "24 Hz"],
                     "description": "PC sampling frequency (0=off, 1=1.5Hz, 6=6Hz, 24=24Hz)"
                 },
+                "orbuculum.toolsPath": {
+                    "type": "string",
+                    "default": "",
+                    "description": "Directory containing orbuculum tool binaries (leave empty to use PATH)"
+                },
                 "orbuculum.orbcatPath": {
                     "type": "string",
                     "default": "orbcat",

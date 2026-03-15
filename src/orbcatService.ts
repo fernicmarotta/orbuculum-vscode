@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as path from 'path';
 import { ChildProcess, spawn } from 'child_process';
 import { createInterface, Interface as ReadlineInterface } from 'readline';
 
@@ -109,7 +110,12 @@ export class OrbcatService implements vscode.Disposable {
 
     private _spawn(args: string[]): Promise<void> {
         return new Promise<void>((resolve, reject) => {
-            const executable = vscode.workspace.getConfiguration('orbuculum').get<string>('orbcatPath', 'orbcat');
+            const config = vscode.workspace.getConfiguration('orbuculum');
+            const toolsPath = config.get<string>('toolsPath', '');
+            let executable = config.get<string>('orbcatPath', 'orbcat')!;
+            if (toolsPath && !path.isAbsolute(executable)) {
+                executable = path.join(toolsPath, executable);
+            }
 
             console.log(`OrbcatService: spawning ${executable} ${args.join(' ')}`);
             this._outputChannel.appendLine(`[orbcat] Starting: ${executable} ${args.join(' ')}`);

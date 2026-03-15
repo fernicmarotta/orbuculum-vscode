@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as path from 'path';
 import { ChildProcess, spawn } from 'child_process';
 import { createInterface, Interface as ReadlineInterface } from 'readline';
 
@@ -102,7 +103,12 @@ export class OrbtopPcService implements vscode.Disposable {
 
     private _spawn(args: string[]): Promise<void> {
         return new Promise<void>((resolve, reject) => {
-            const executable = vscode.workspace.getConfiguration('orbuculum').get<string>('orbtopPcPath', 'orbtop');
+            const config = vscode.workspace.getConfiguration('orbuculum');
+            const toolsPath = config.get<string>('toolsPath', '');
+            let executable = config.get<string>('orbtopPcPath', 'orbtop')!;
+            if (toolsPath && !path.isAbsolute(executable)) {
+                executable = path.join(toolsPath, executable);
+            }
 
             this._outputChannel.appendLine(`[orbtop] Starting: ${executable} ${args.join(' ')}`);
             this._jsonBuf = '';
